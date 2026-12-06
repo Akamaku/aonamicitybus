@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青波シティバス 時刻表</title>
+<style>
+/* VOICE: 停留所ポールの時刻表そのもの。事務的で読みやすく。
+   IDEA: バス停に貼られる縦長の時刻表板（紺の帯・曜日色の帯・路線図）。
+   PICTURE: 時刻表の板そのものが主役。上に検索と向き選択だけ。
+   COLOUR and TYPE: 紺 #1e0f6b、平日青・土曜緑・休日赤。丸ゴシック（Zen Maru Gothic）。
+   LAYOUT: 中央1列、最大 720px。スマホでもそのまま縦に読める。 */
+@font-face{font-family:"ZMG";src:url("zmg-Black.woff2") format("woff2");font-weight:900}
+@font-face{font-family:"ZMG";src:url("zmg-Bold.woff2") format("woff2");font-weight:700}
+:root{color-scheme:light dark;--bg:light-dark(#eceaf3,#14121c);--ink:light-dark(#1b1830,#ece9f6);--card:light-dark(#fff,#211e2d);--line:light-dark(#d6d2e4,#3a3550);--navy:#1e0f6b;--muted:light-dark(#5b5672,#a9a3c0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "ZMG","Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;font-weight:700;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:720px;margin:0 auto;padding:20px 16px 8px}
+.top h1{font-size:20px;margin:0 0 10px;font-weight:900;color:light-dark(var(--navy),#c9c2ff)}
+.srch{position:relative}
+.srch input{width:100%;font:inherit;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.srch input:focus{outline:none;border-color:#5a46d6}
+.sug{list-style:none;margin:6px 0 0;padding:0;border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--line);max-height:320px;overflow-y:auto}
+.sug:empty{display:none}
+.sug button{all:unset;display:flex;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;padding:11px 14px;cursor:pointer;border-top:1px solid var(--line);min-height:44px;align-items:center}
+.sug li:first-child button{border-top:0}
+.sug button:hover,.sug button:focus-visible{background:light-dark(#efeafe,#2c2740)}
+.sug small{color:var(--muted);font-size:13px}
+.dirs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.dirs button{font:inherit;font-size:15px;padding:9px 14px;min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
+.dirs button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.dirs button small{display:block;font-size:12px;opacity:.8}
+.browse{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:150px;overflow-y:auto}
+.pick button{font:inherit;font-size:14px;min-height:38px;min-width:38px;padding:4px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.pick button[aria-pressed=true]{border-color:#5a46d6;background:light-dark(#e6e0ff,#2c2740)}
+.pick .rn{font-family:"Roboto Condensed",sans-serif;font-style:italic;color:#fff;border:1px solid #111}
+.slist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:220px;overflow-y:auto}
+.slist:empty{display:none}
+.slist button{font:inherit;font-size:14px;min-height:38px;padding:4px 10px;border-radius:999px;border:0;background:light-dark(#efeafe,#2c2740);color:var(--ink);cursor:pointer}
+.slist small{display:block;width:100%;font-size:12px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+</style>
+<div class="top">
+  <h1><a href="../" style="color:inherit;text-decoration:none">青波シティバス</a> 停留所時刻表</h1>
+  <div class="srch">
+    <input id="q" type="search" placeholder="停留所名を入力（例：青波中央駅）" autocomplete="off" aria-label="停留所名で検索">
+    <ul class="sug" id="sug"></ul>
+  </div>
+  <div class="browse">
+    <div class="tabs" role="tablist">
+      <button data-t="area" aria-selected="true">地区から</button><button data-t="route" aria-selected="false">路線から</button><button data-t="init" aria-selected="false">頭文字から</button><button data-t="dest" aria-selected="false">行き先から</button>
+    </div>
+    <div class="pick" id="pick"></div>
+    <div class="slist" id="slist"></div>
+  </div>
+  <div class="dirs" id="dirs"></div>
+  <p class="note" id="note">停留所を検索して、向き（のりば）を選んでください。</p>
+</div>
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"ZMG";src:url("zmg-Medium.woff2") format("woff2");font-weight:500}
+.stage{max-width:771px;margin:10px auto 40px;padding:0 0}
+.tools{display:flex;align-items:center;gap:12px;margin:0 16px 10px}
+.tools button{font:inherit;font-size:15px;min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:#1e0f6b;color:#fff;cursor:pointer}
+.tools span{font-size:13px;color:var(--muted)}
+.board{width:771px;background:#fff;color:#111;border:1px solid #111}
+.head{background:#1e0f6b;color:#fff;height:230px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px 16px}
+.stopname{font-family:"ZMG";font-weight:900;font-size:100px;white-space:nowrap;line-height:1.1;letter-spacing:.08em;text-align:center;text-wrap:balance}
+.dirline{margin-top:10px;max-height:2.8em;overflow:hidden;font-weight:500;font-size:clamp(14px,3.4vw,19px);opacity:.9;text-align:center}
+.legend{height:58px;overflow:hidden;align-content:flex-start;display:flex;flex-wrap:wrap;gap:3px 14px;padding:6px 10px;background:#fff;border-top:2px solid #111;font-size:13px;font-weight:700}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.mu{font-size:12px;border:1px solid #111;padding:0 4px;line-height:15px}
+.rb.ini{font-style:normal;font-family:'ZMG';background:#fff!important;color:#111}
+.rb{display:inline-block;min-width:20px;padding:0 3px;border:1px solid #111;font:italic 700 11px/15px "Roboto Condensed",sans-serif;text-align:center;color:#fff}
+.day{color:#fff;text-align:center;font-family:"ZMG";font-weight:900;font-size:26px;letter-spacing:.9em;text-indent:.9em;line-height:36px;border-top:2px solid #111;border-bottom:2px solid #111;text-shadow:0 0 2px rgb(0 0 0/.35)}
+.wd .day{background:#0070c0}.sa .day{background:#00b050}.ho .day{background:#ff0000}
+.row{display:grid;grid-template-columns:42px minmax(0,1fr);border-bottom:1.5px solid #111;height:27.5px;overflow:hidden;}
+.wd .row:nth-child(even of .row){background-color:#b4c6e7}.sa .row:nth-child(even of .row){background-color:#c6e0b4}.ho .row:nth-child(even of .row){background-color:#fce4d6}
+.hr{border-right:1.5px solid #111;font:700 27px/26px "Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:-.04em;text-align:center;transform:scaleX(.86)}
+.mins{display:flex;flex-wrap:nowrap;overflow:hidden;align-items:flex-end;padding:0;gap:0}
+.m{display:inline-flex;align-items:baseline;width:calc(146px / 3);height:26px;padding-left:4px}
+.m b{font:700 25px/26px "Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:-.03em;transform:scaleX(.9);transform-origin:left}
+.m sup{font:italic 700 9.5px/12px "Roboto Condensed","ZMG",sans-serif;align-self:flex-start;margin:2px 1px 0 0;padding:0 2px;min-width:11px;text-align:center;color:#fff;border-radius:2px}
+.m sup.ini{font-style:normal;background:#fff;color:#111;border:1px solid #111;line-height:10px}
+.m sup:empty{display:none}
+.m.end b{text-decoration:underline;text-decoration-thickness:2px}
+.notice:empty{display:none}
+.notice{height:132px;overflow:hidden;padding:8px 14px;border-top:1.5px solid #111;font-size:13.5px;line-height:1.55;font-weight:700;background:#fff}
+.notice h3{margin:0 0 2px;font-size:16px;font-family:'ZMG';font-weight:900;color:#c00}
+.notice p{margin:0}
+.sample{font-size:12px;text-align:center;color:#555;padding:4px;background:#fff;margin:0;border-top:1.5px solid #111}
+.map{background:#fff;padding:6px 10px 10px}
+.map img{display:block;width:100%;height:405px;object-fit:fill}
+.foot{background:#1e0f6b;color:#fff;text-align:center;font-family:"ZMG";font-weight:500;font-size:clamp(30px,9.4vw,80px);letter-spacing:.22em;text-indent:.22em;white-space:nowrap;line-height:1;padding:30px 0 70px}
+
+</style>
+<div class="stage" id="stage" hidden><div class="tools"><button id="save" hidden>PNGで保存</button><span id="saveMsg"></span></div><div class="board" id="board">
+  <div class="head"><div class="stopname" id="sn"></div><div class="dirline" id="dl"></div></div>
+  <div class="legend" id="lg"></div>
+  <div id="tables"></div>
+  <div class="notice" id="ntc"></div><p class="sample" id="smp">※時刻は一部を除き仮のサンプルです。下線の時刻は行先が異なる便（A系統）です。</p>
+  <div class="map"><img id="mp" alt="運行経路図"></div>
+  <div class="foot">青波シティバス</div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AREA={chashinai:'茶志内・緑ヶ丘',takanawa:'高輪',asahigaoka:'朝日ヶ丘',aonami:'青波'};
+const DAYS=[['wd','平日'],['sa','土曜日'],['ho','休日']];
+let D=null,byStop=new Map(),cur=null;
+
+fetch('tt.json').then(r=>r.json()).then(j=>{D=j;index();restore();renderBrowse();}).catch(()=>{$('note').textContent='データを読み込めませんでした。';});
+
+function index(){
+  D.dirs.forEach((d,di)=>d.s.forEach((sid,k)=>{
+    if(!byStop.has(sid))byStop.set(sid,[]);
+    byStop.get(sid).push([di,k]);
+  }));
+}
+function areasOf(sid){return [...new Set(byStop.get(sid).map(([di])=>AREA[D.dirs[di].a]))].join('・');}
+
+$('q').addEventListener('input',()=>{
+  const q=$('q').value.trim();
+  if(!q||!D){$('sug').innerHTML='';return;}
+  const hits=D.names.map((n,i)=>[n,i]).filter(([n])=>n.includes(q))
+    .sort((a,b)=>(a[0].indexOf(q)-b[0].indexOf(q))||a[0].length-b[0].length).slice(0,30);
+  $('sug').innerHTML=hits.length?hits.map(([n,i])=>`<li><button data-i="${i}"><span>${esc(n)}</span><small>${esc(areasOf(i))}</small></button></li>`).join('')
+    :'<li><button disabled><span>見つかりません</span></button></li>';
+});
+$('sug').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pickStop(+b.dataset.i);});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('sug').querySelector('button[data-i]');if(b)pickStop(+b.dataset.i);}});
+
+const CIRC='①②③④⑤⑥⑦⑧⑨⑩';
+const SPECIAL={'茶志内駅':{area:'chashinai',plats:[
+  {no:1,routes:['8'],note:'柳町循環'},
+  {no:2,routes:['2','3','6'],note:''},
+  {no:3,routes:['4','7'],note:''},
+  {no:4,routes:['5','5A'],note:'緑ヶ丘駅・船渡西団地・船渡教育大学'},
+  {no:5,routes:['1'],note:'コミュニティバス・船渡川駅前・須坂・神田車庫'}]}};
+const destOf=d=>d.ln||(D.names[d.s[d.s.length-1]]+(d.loop?'（循環）':''));
+function isMajor(sid){
+  const n=D.names[sid];
+  if(/駅|ターミナル/.test(n))return true;
+  return byStop.get(sid).some(([di,k])=>k===0||k===D.dirs[di].s.length-1);
+}
+function mk(list,extra){
+  const dests=[...new Set(list.map(([di])=>destOf(D.dirs[di])))];
+  const nums=[...new Set(list.map(([di])=>D.dirs[di].n))].sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b));
+  return Object.assign({list,dests,nums,next:D.dirs[list[0][0]].s[list[0][1]+1]},extra||{});
+}
+function groups(sid){
+  const deps=byStop.get(sid).filter(([di,k])=>k<D.dirs[di].s.length-1);
+  if(!deps.length)return [];
+  const sp=SPECIAL[D.names[sid]];
+  if(sp){
+    return sp.plats.map(p=>{
+      const list=deps.filter(([di])=>D.dirs[di].a===sp.area&&p.routes.includes(D.dirs[di].n));
+      return list.length?mk(list,{plat:p.no,note:p.note,routes:p.routes}):null;
+    }).filter(Boolean);
+  }
+  const major=isMajor(sid);
+  const g=new Map();
+  for(const [di,k] of deps){
+    const d=D.dirs[di];
+    const key=major?d.s[Math.min(k+3,d.s.length-1)]:d.s[k+1];
+    const kk=D.names[sid]==='高輪平駅'?'r'+d.n.replace(/A$/,'')+'>'+d.s[k+1]:(major?d.s[k+1]+'>'+key:key);
+    if(!g.has(kk))g.set(kk,[]);
+    g.get(kk).push([di,k]);
+  }
+  let arr=[...g.values()];
+  if(major){
+    // at most 5 platforms: merge the smallest into one sharing its next stop, else into the smallest
+    const MAXP=D.names[sid]==='高輪平駅'?8:5;
+    while(arr.length>MAXP){
+      arr.sort((a,b)=>a.length-b.length);
+      const s0=arr.shift();const nx=D.dirs[s0[0][0]].s[s0[0][1]+1];
+      const t=arr.find(x=>D.dirs[x[0][0]].s[x[0][1]+1]===nx)||arr[0];t.push(...s0);
+    }
+    arr.sort((a,b)=>Math.min(...a.map(([di])=>parseInt(D.dirs[di].n)))-Math.min(...b.map(([di])=>parseInt(D.dirs[di].n))));
+    return arr.map((l,i)=>mk(l,{plat:i+1}));
+  }
+  return arr.map(l=>mk(l));
+}
+function glabel(g){
+  const ds=g.dests.slice(0,3).join('・')+(g.dests.length>3?' ほか':'');
+  return g.plat?`${CIRC[g.plat-1]}のりば　${g.nums.join('・')}系統`:`${ds} 方面`;
+}
+function pickStop(sid,gi=0){
+  $('sug').innerHTML='';$('q').value=D.names[sid];
+  const gs=groups(sid);cur={sid,gs};
+  if(gi>=gs.length)gi=0;
+  if(!gs.length){$('dirs').innerHTML='';$('note').textContent='この停留所は終点のため、ここから出る便はありません。';$('stage').hidden=true;return;}
+  $('note').textContent=gs[0].plat?'のりばを選んでください。':'向きを選んでください。';
+  $('dirs').innerHTML=gs.map((g,i)=>`<button data-g="${i}" aria-pressed="${i===gi}">${esc(glabel(g))}<small>${g.plat?esc(g.dests.slice(0,3).join('・'))+(g.dests.length>3?' ほか':'')+' 方面':'次は '+esc(D.names[g.next])}</small></button>`).join('');
+  show(gi);
+}
+$('dirs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;
+  [...$('dirs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));show(+b.dataset.g);});
+
+function show(gi){
+  const {sid,gs}=cur,g=gs[gi];cur.gi=gi;
+  try{localStorage.setItem('aonami-tt',JSON.stringify([sid,gi]))}catch(e){}
+  const nmTxt=D.names[sid];$('sn').textContent=nmTxt;$('sn').style.fontSize=Math.min(100,Math.floor(720/(nmTxt.length*1.08)))+'px';
+  $('dl').textContent=(g.plat?CIRC[g.plat-1]+'のりば　':'')+g.dests.join('・')+(g.dests.every(x=>/循環/.test(x))?'':' 方面')+(g.note&&!g.dests.includes(g.note)?'　（'+g.note+'）':'');
+  const keys=new Map(),deps={wd:[],sa:[],ho:[]};
+  for(const [di,k] of g.list){
+    const d=D.dirs[di];
+    for(const [day] of DAYS)for(const [t,f,l,a] of d.t[day]){
+      if(k<f||k>=l)continue;
+      const lab=d.n+(a===1?'A':'');
+      const dest=d.ln||(D.names[d.s[l]]+(d.loop?'（循環）':''));
+      const path=d.s.slice(k,l+1).join(',');
+      const kk=d.a+'|'+lab+'|'+dest+(a===2?'|深':'');
+      if(!keys.has(kk))keys.set(kk,a===2?{lab,dest:dest,path:'night',c:'#111',isA:false,mark:'深',night:true,shared:[lab]}:{lab,dest,path,c:d.c,isA:a===1});
+      deps[day].push({m:t+d.o[k]-d.o[f],kk});
+    }
+  }
+  // same path + same destination by 2+ routes -> destination initial instead of route number
+  const byPath=new Map();
+  for(const v of keys.values()){const p=v.dest+'#'+v.path;if(!byPath.has(p))byPath.set(p,[]);byPath.get(p).push(v);}
+  const used=new Set();
+  for(const vs of byPath.values()){
+    if(vs[0].night)continue;
+    if(new Set(vs.map(v=>v.lab)).size<2)continue;
+    let n=1,mark=vs[0].dest.slice(0,1);
+    while(used.has(mark)&&n<vs[0].dest.length){n++;mark=vs[0].dest.slice(0,n);}
+    used.add(mark);
+    for(const v of vs){v.mark=mark;v.c='#111';v.shared=vs.map(x=>x.lab);}
+  }
+  const legend=new Map();
+  for(const v of keys.values()){
+    const m=v.mark||v.lab;
+    if(!legend.has(m))legend.set(m,{m,c:v.c,dest:v.night?'深夜バス '+v.dest:v.dest,labs:v.shared||[v.lab],init:!!v.mark});
+  }
+  $('lg').innerHTML=[...legend.values()].map(v=>`<span><i class="rb${v.init?' ini':''}" style="background:${esc(v.c)}">${esc(v.m)}</i>${esc(v.dest)}${/循環/.test(v.dest)?'':' 行き'}${v.init?'（'+esc(v.labs.join('・'))+'系統）':''}</span>`).join('');
+  const cnt=new Map();
+  for(const day in deps)for(const x of deps[day]){const v=keys.get(x.kk);const m=v.mark||v.lab;cnt.set(m,(cnt.get(m)||0)+1);}
+  const tot=[...cnt.values()].reduce((a,b)=>a+b,0);
+  const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1])[0];
+  const plain=top&&top[1]/tot>=0.5?top[0]:null;
+  const single=legend.size===1;
+  $('lg').innerHTML=[...legend.values()].map(v=>{const pl=v.m===plain;
+    return `<span>${pl?'<b class="mu">無印</b>':`<i class="rb${v.init?' ini':''}" style="background:${esc(v.c)}">${esc(v.m)}</i>`}${esc(v.dest)}${/循環/.test(v.dest)?'':' 行き'}${(v.init||pl)?'（'+esc(v.labs.join('・'))+'系統）':''}</span>`}).join('');
+  $('tables').innerHTML=DAYS.map(([day,jp])=>{
+    const list=deps[day].sort((a,b)=>a.m-b.m);
+    let rows='';
+    for(let h=5;h<=25;h++){
+      const ms=list.filter(x=>Math.floor(x.m/60)===h);
+      const w=ms.length>15?Math.floor(729/ms.length*10)/10:null;
+      rows+=`<div class="row"><div class="hr">${h}</div><div class="mins">${ms.map(x=>{const v=keys.get(x.kk);
+        const mark=v.mark||v.lab;
+        return `<span class="m${v.isA?' end':''}"${w?` style="width:${w}px;padding-left:2px"`:''}><sup class="${v.mark?'ini':''}" style="background:${v.mark?'#fff':esc(v.c)}">${(single||mark===plain)?'':esc(mark)}</sup><b${w?` style="font-size:${Math.min(25,w*.56).toFixed(1)}px"`:''}>${String(x.m%60).padStart(2,'0')}</b></span>`}).join('')}</div></div>`;
+    }
+    return `<section class="${day}"><div class="day">${jp}</div>${rows}</section>`;
+  }).join('');
+  const hasCh=g.list.some(([di])=>D.dirs[di].a==='chashinai'&&['3','8'].includes(D.dirs[di].n));
+  $('ntc').innerHTML=false?'<h3>各運行経路の増減便について</h3><p>・茶志内駅を発着する下記運行経路について、増便・減便を行います。</p><p>・3号経路の平日の20時から最終までの本数を毎時4本から毎時3本に、休日の10時から16時までの運行本数を毎時5本に変更します。</p><p>・柳町循環の最終便を茶志内駅22時25分から21時45分に繰り上げます。</p>':'';
+  const area=D.dirs[g.list[0][0]].a;
+  $('mp').src=area+'.jpg';$('mp').alt=AREA[area]+'地区 運行経路図';
+  $('stage').hidden=false;fit();
+}
+function fit(){
+  const st=$('stage'),b=$('board');
+  const z=Math.min(1,(st.clientWidth||771)/771);
+  b.style.zoom=z;
+}
+window.addEventListener('resize',fit);
+// ---- browse: area / route / initial / destination
+let tab='area',sel={};
+const AREAS=['chashinai','takanawa','asahigaoka','aonami'];
+function stopBtns(ids,hint){
+  $('slist').innerHTML=(hint?`<small>${esc(hint)}</small>`:'')+ids.map(i=>`<button data-s="${i}">${esc(D.names[i])}</button>`).join('');
+}
+function uniq(a){return [...new Set(a)];}
+function routeStops(area,num){
+  const ds=D.dirs.filter(d=>d.a===area&&d.n===num);
+  return ds.length?uniq(ds[0].s):[];
+}
+function renderBrowse(){
+  if(!D)return;
+  [...document.querySelectorAll('.tabs button')].forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+  let html='';
+  if(tab==='area'||tab==='route'){
+    html=AREAS.map(a=>`<button data-a="${a}" aria-pressed="${sel.area===a}">${AREA[a]}</button>`).join('');
+    if(tab==='route'&&sel.area){
+      const nums=uniq(D.dirs.filter(d=>d.a===sel.area).map(d=>d.n)).sort((x,y)=>parseInt(x)-parseInt(y)||x.localeCompare(y));
+      html+='<span style="flex-basis:100%"></span>'+nums.map(n=>{const c=D.dirs.find(d=>d.a===sel.area&&d.n===n).c;
+        return `<button class="rn" data-r="${esc(n)}" style="background:${esc(c)}" aria-pressed="${sel.route===n}">${esc(n)}</button>`}).join('');
+    }
+  }else if(tab==='init'){
+    const cnt=new Map();D.names.forEach((n,i)=>{if(byStop.has(i)){const c=n[0];cnt.set(c,(cnt.get(c)||0)+1);}});
+    html=[...cnt.keys()].sort((a,b)=>a.localeCompare(b,'ja')).map(c=>`<button data-c="${esc(c)}" aria-pressed="${sel.init===c}">${esc(c)}</button>`).join('');
+  }else{
+    const ds=new Map();
+    D.dirs.forEach(d=>{const k=destOf(d);if(!ds.has(k))ds.set(k,[]);ds.get(k).push(d);});
+    sel.destMap=ds;
+    html=[...ds.keys()].sort((a,b)=>a.localeCompare(b,'ja')).map(k=>`<button data-d="${esc(k)}" aria-pressed="${sel.dest===k}">${esc(k)}</button>`).join('');
+  }
+  $('pick').innerHTML=html;
+  // stop list
+  if(tab==='area'&&sel.area){
+    const ids=uniq(D.dirs.filter(d=>d.a===sel.area).flatMap(d=>d.s)).sort((a,b)=>D.names[a].localeCompare(D.names[b],'ja'));
+    stopBtns(ids,AREA[sel.area]+'地区の停留所 '+ids.length+'か所');
+  }else if(tab==='route'&&sel.area&&sel.route){
+    const ids=routeStops(sel.area,sel.route);stopBtns(ids,sel.route+'系統の停留所（運行順）');
+  }else if(tab==='init'&&sel.init){
+    const ids=D.names.map((n,i)=>i).filter(i=>byStop.has(i)&&D.names[i][0]===sel.init).sort((a,b)=>D.names[a].localeCompare(D.names[b],'ja'));
+    stopBtns(ids,'「'+sel.init+'」で始まる停留所');
+  }else if(tab==='dest'&&sel.dest){
+    const ids=uniq(sel.destMap.get(sel.dest).flatMap(d=>d.s.slice(0,-1)));
+    stopBtns(ids,sel.dest+(/循環/.test(sel.dest)?'':' 行き')+'のバスが止まる停留所');
+  }else $('slist').innerHTML='';
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;renderBrowse();});
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a){sel.area=b.dataset.a;sel.route=null;}
+  else if(b.dataset.r)sel.route=b.dataset.r;
+  else if(b.dataset.c)sel.init=b.dataset.c;
+  else if(b.dataset.d)sel.dest=b.dataset.d;
+  renderBrowse();});
+$('slist').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;
+  const sid=+b.dataset.s,dest=tab==='dest'?sel.dest:null;
+  let gi=0;
+  if(dest){const gs=groups(sid);const k=gs.findIndex(g=>g.dests.includes(dest));if(k>=0)gi=k;}
+  pickStop(sid,gi);$('stage').scrollIntoView({behavior:'smooth'});});
+
+let DL=null;
+$('save').hidden=false;
+(async()=>{try{if(window.claude&&claude.use){DL=await claude.use('downloads');}}catch(e){}})();
+$('save').addEventListener('click',async()=>{
+  const b=$('board'),msg=$('saveMsg');
+  if(!window.html2canvas){msg.textContent='画像化の部品を読み込めませんでした。';return;}
+  msg.textContent='画像を作っています…';
+  const z=b.style.zoom;b.style.zoom=1;
+  try{
+    await document.fonts.ready;
+    const cv=await html2canvas(b,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+    b.style.zoom=z;
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const g=cur.gs[cur.gi];
+    const name=D.names[cur.sid]+'_'+(g.plat?CIRC[g.plat-1]+'のりば':g.dests[0]+'方面')+'.png';
+    if(DL){await DL.save({filename:name,data:blob});}
+    else{const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+    msg.textContent='保存しました。';
+  }catch(e){b.style.zoom=z;msg.textContent=e&&e.code==='declined'?'保存をやめました。':'保存できませんでした。';}
+});
+
+function restore(){
+  try{const v=JSON.parse(localStorage.getItem('aonami-tt'));if(v&&D.names[v[0]]){pickStop(v[0],v[1]||0);return;}}catch(e){}
+  const i=D.names.indexOf('青波中央駅');if(i>=0)pickStop(i);
+}
+}
+</script>
+</body>
+</html>
