@@ -128,6 +128,7 @@ fetch('tt.json').then(r=>r.json()).then(j=>{D=j;index();restore();renderBrowse()
 
 function index(){
   D.dirs.forEach((d,di)=>d.s.forEach((sid,k)=>{
+    if(d.nb&&d.nb.includes(k))return;
     if(!byStop.has(sid))byStop.set(sid,[]);
     byStop.get(sid).push([di,k]);
   }));
@@ -198,7 +199,7 @@ function groups(sid){
 }
 function glabel(g){
   const ds=g.dests.slice(0,3).join('・')+(g.dests.length>3?' ほか':'');
-  return g.plat?`${CIRC[g.plat-1]}のりば　${g.nums.join('・')}系統`:`${ds} 方面`;
+  return g.plat?`${CIRC[g.plat-1]}のりば　${g.nums.map(n=>n==='空港'?'空港連絡バス':n+'系統').join('・').replace(/系統・(?=\d)/g,'・')}`:`${ds} 方面`;
 }
 function pickStop(sid,gi=0){
   $('sug').innerHTML='';$('q').value=D.names[sid];
@@ -222,11 +223,11 @@ function show(gi){
     const d=D.dirs[di];
     for(const [day] of DAYS)for(const [t,f,l,a] of d.t[day]){
       if(k<f||k>=l)continue;
-      const lab=d.n+(a===1?'A':'');
+      const lab=d.air?'空':d.n+(a===1?'A':'');
       const dest=d.ln||(D.names[d.s[l]]+(d.loop?'（循環）':''));
       const path=d.s.slice(k,l+1).join(',');
       const kk=d.a+'|'+lab+'|'+dest+(a===2?'|深':'');
-      if(!keys.has(kk))keys.set(kk,a===2?{lab,dest:dest,path:'night',c:'#111',isA:false,mark:'深',night:true,shared:[lab]}:{lab,dest,path,c:d.c,isA:a===1});
+      if(!keys.has(kk))keys.set(kk,d.air?{lab:'空',dest,path:'air'+d.s.join(','),c:d.c,isA:false,air:true,joint:Object.values(d.op||{}).some(o=>o[0]==='常')}:a===2?{lab,dest:dest,path:'night',c:'#111',isA:false,mark:'深',night:true,shared:[lab]}:{lab,dest,path,c:d.c,isA:a===1});
       deps[day].push({m:t+d.o[k]-d.o[f],kk});
     }
   }
@@ -245,7 +246,7 @@ function show(gi){
   const legend=new Map();
   for(const v of keys.values()){
     const m=v.mark||v.lab;
-    if(!legend.has(m))legend.set(m,{m,c:v.c,dest:v.night?'深夜バス '+v.dest:v.dest,labs:v.shared||[v.lab],init:!!v.mark});
+    if(!legend.has(m))legend.set(m,{m,c:v.c,dest:v.air?'空港連絡バス '+v.dest:v.night?'深夜バス '+v.dest:v.dest,labs:v.shared||[v.lab],init:!!v.mark,air:!!v.air,joint:!!v.joint});
   }
   $('lg').innerHTML=[...legend.values()].map(v=>`<span><i class="rb${v.init?' ini':''}" style="background:${esc(v.c)}">${esc(v.m)}</i>${esc(v.dest)}${/循環/.test(v.dest)?'':' 行き'}${v.init?'（'+esc(v.labs.join('・'))+'系統）':''}</span>`).join('');
   const cnt=new Map();
@@ -255,11 +256,12 @@ function show(gi){
   const plain=top&&top[1]/tot>=0.5?top[0]:null;
   const single=legend.size===1;
   $('lg').innerHTML=[...legend.values()].map(v=>{const pl=v.m===plain;
-    return `<span>${pl?'<b class="mu">無印</b>':`<i class="rb${v.init?' ini':''}" style="background:${esc(v.c)}">${esc(v.m)}</i>`}${esc(v.dest)}${/循環/.test(v.dest)?'':' 行き'}${(v.init||pl)?'（'+esc(v.labs.join('・'))+'系統）':''}</span>`}).join('');
+    return `<span>${pl?'<b class="mu">無印</b>':`<i class="rb${v.init?' ini':''}" style="background:${esc(v.c)}">${esc(v.m)}</i>`}${esc(v.dest)}${/循環/.test(v.dest)?'':' 行き'}${v.air?'（ノンストップ'+(v.joint?'・青波シティバス／常止交通青波 共同運行':'')+'）':(v.init||pl)?'（'+esc(v.labs.join('・'))+'系統）':''}</span>`}).join('');
   $('tables').innerHTML=DAYS.map(([day,jp])=>{
     const list=deps[day].sort((a,b)=>a.m-b.m);
     let rows='';
-    for(let h=5;h<=25;h++){
+    const h0=Math.min(5,...Object.values(deps).flat().map(x=>Math.floor(x.m/60)));
+    for(let h=h0;h<=25;h++){
       const ms=list.filter(x=>Math.floor(x.m/60)===h);
       const w=ms.length>15?Math.floor(729/ms.length*10)/10:null;
       rows+=`<div class="row"><div class="hr">${h}</div><div class="mins">${ms.map(x=>{const v=keys.get(x.kk);
