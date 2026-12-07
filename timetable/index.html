@@ -138,7 +138,7 @@ function areasOf(sid){return [...new Set(byStop.get(sid).map(([di])=>AREA[D.dirs
 $('q').addEventListener('input',()=>{
   const q=$('q').value.trim();
   if(!q||!D){$('sug').innerHTML='';return;}
-  const hits=D.names.map((n,i)=>[n,i]).filter(([n])=>n.includes(q))
+  const hits=D.names.map((n,i)=>[n,i]).filter(([n,i])=>byStop.has(i)&&n.includes(q))
     .sort((a,b)=>(a[0].indexOf(q)-b[0].indexOf(q))||a[0].length-b[0].length).slice(0,30);
   $('sug').innerHTML=hits.length?hits.map(([n,i])=>`<li><button data-i="${i}"><span>${esc(n)}</span><small>${esc(areasOf(i))}</small></button></li>`).join('')
     :'<li><button disabled><span>見つかりません</span></button></li>';
@@ -174,9 +174,15 @@ function groups(sid){
       return list.length?mk(list,{plat:p.no,note:p.note,routes:p.routes}):null;
     }).filter(Boolean);
   }
-  const major=isMajor(sid);
+  const ex=deps.filter(([di])=>D.dirs[di].air||D.dirs[di].hw);
+  const nm=deps.filter(([di])=>!(D.dirs[di].air||D.dirs[di].hw));
+  const exG=new Map();
+  for(const e of ex){const d=D.dirs[e[0]];const k=d.air?'空港連絡バス':d.n==='夜行'?'夜行高速バス':'高速バス';if(!exG.has(k))exG.set(k,[]);exG.get(k).push(e);}
+  const exGroups=[...exG.entries()].map(([k,l])=>mk(l,{line:k}));
+  if(!nm.length)return exGroups.map((g,i)=>Object.assign(g,{plat:i+1}));
+  const major=isMajor(sid)||exGroups.length>0;
   const g=new Map();
-  for(const [di,k] of deps){
+  for(const [di,k] of nm){
     const d=D.dirs[di];
     const key=major?d.s[Math.min(k+3,d.s.length-1)]:d.s[k+1];
     const kk=D.names[sid]==='高輪平駅'?'r'+d.n.replace(/A$/,'')+'>'+d.s[k+1]:(major?d.s[k+1]+'>'+key:key);
@@ -193,13 +199,15 @@ function groups(sid){
       const t=arr.find(x=>D.dirs[x[0][0]].s[x[0][1]+1]===nx)||arr[0];t.push(...s0);
     }
     arr.sort((a,b)=>Math.min(...a.map(([di])=>parseInt(D.dirs[di].n)))-Math.min(...b.map(([di])=>parseInt(D.dirs[di].n))));
-    return arr.map((l,i)=>mk(l,{plat:i+1}));
+    const out=arr.map((l,i)=>mk(l,{plat:i+1}));
+    exGroups.forEach((g,i)=>{g.plat=out.length+1;out.push(g);});
+    return out;
   }
   return arr.map(l=>mk(l));
 }
 function glabel(g){
   const ds=g.dests.slice(0,3).join('・')+(g.dests.length>3?' ほか':'');
-  return g.plat?`${CIRC[g.plat-1]}のりば　${g.nums.map(n=>n==='空港'?'空港連絡バス':n+'系統').join('・').replace(/系統・(?=\d)/g,'・')}`:`${ds} 方面`;
+  return g.line?`${CIRC[g.plat-1]}のりば　${g.line}`:g.plat?`${CIRC[g.plat-1]}のりば　${g.nums.map(n=>n==='空港'?'空港連絡バス':n+'系統').join('・').replace(/系統・(?=\d)/g,'・')}`:`${ds} 方面`;
 }
 function pickStop(sid,gi=0){
   $('sug').innerHTML='';$('q').value=D.names[sid];
@@ -221,14 +229,14 @@ function show(gi){
   const keys=new Map(),deps={wd:[],sa:[],ho:[]};
   for(const [di,k] of g.list){
     const d=D.dirs[di];
-    for(const [day] of DAYS)for(const [t,f,l,a] of d.t[day]){
+    for(const [day] of DAYS)for(const [t,f,l,a,tl,mk] of d.t[day]){
       if(k<f||k>=l)continue;
-      const lab=d.air?'空':d.n+(a===1?'A':'');
+      const lab=d.air?'空':d.hw?(mk||'高'):d.n+(a===1?'A':'');
       const dest=d.ln||(D.names[d.s[l]]+(d.loop?'（循環）':''));
       const path=d.s.slice(k,l+1).join(',');
-      const kk=d.a+'|'+lab+'|'+dest+(a===2?'|深':'');
-      if(!keys.has(kk))keys.set(kk,d.air?{lab:'空',dest,path:'air'+d.s.join(','),c:d.c,isA:false,air:true,joint:Object.values(d.op||{}).some(o=>o[0]==='常')}:a===2?{lab,dest:dest,path:'night',c:'#111',isA:false,mark:'深',night:true,shared:[lab]}:{lab,dest,path,c:d.c,isA:a===1});
-      deps[day].push({m:t+d.o[k]-d.o[f],kk});
+      const kk=d.a+'|'+lab+'|'+dest+(a===2?'|深':'')+(d.hw?'|hw'+(mk||''):'');
+      if(!keys.has(kk))keys.set(kk,d.hw?{lab,dest,path:'hw'+kk,c:mk?'#c00':d.c,isA:false,hw:true,hwn:d.n,note:mk?d.notes[mk]:null,mark:mk||null}:d.air?{lab:'空',dest,path:'air'+d.s.join(','),c:d.c,isA:false,air:true,joint:Object.values(d.op||{}).some(o=>o[0]==='常')}:a===2?{lab,dest:dest,path:'night',c:'#111',isA:false,mark:'深',night:true,shared:[lab]}:{lab,dest,path,c:d.c,isA:a===1});
+      deps[day].push({m:tl?tl[k]:t+d.o[k]-d.o[f],kk});
     }
   }
   // same path + same destination by 2+ routes -> destination initial instead of route number
@@ -236,7 +244,7 @@ function show(gi){
   for(const v of keys.values()){const p=v.dest+'#'+v.path;if(!byPath.has(p))byPath.set(p,[]);byPath.get(p).push(v);}
   const used=new Set();
   for(const vs of byPath.values()){
-    if(vs[0].night)continue;
+    if(vs[0].night||vs[0].hw)continue;
     if(new Set(vs.map(v=>v.lab)).size<2)continue;
     let n=1,mark=vs[0].dest.slice(0,1);
     while(used.has(mark)&&n<vs[0].dest.length){n++;mark=vs[0].dest.slice(0,n);}
@@ -246,7 +254,7 @@ function show(gi){
   const legend=new Map();
   for(const v of keys.values()){
     const m=v.mark||v.lab;
-    if(!legend.has(m))legend.set(m,{m,c:v.c,dest:v.air?'空港連絡バス '+v.dest:v.night?'深夜バス '+v.dest:v.dest,labs:v.shared||[v.lab],init:!!v.mark,air:!!v.air,joint:!!v.joint});
+    if(!legend.has(m))legend.set(m,{m,c:v.c,dest:v.hw?(v.hwn==='夜行'?'夜行高速バス ':'高速バス ')+v.dest:v.air?'空港連絡バス '+v.dest:v.night?'深夜バス '+v.dest:v.dest,labs:v.shared||[v.lab],init:!!v.mark&&!v.hw,air:!!v.air,joint:!!v.joint,hw:v.hw,hwn:v.hwn,note:v.note});
   }
   $('lg').innerHTML=[...legend.values()].map(v=>`<span><i class="rb${v.init?' ini':''}" style="background:${esc(v.c)}">${esc(v.m)}</i>${esc(v.dest)}${/循環/.test(v.dest)?'':' 行き'}${v.init?'（'+esc(v.labs.join('・'))+'系統）':''}</span>`).join('');
   const cnt=new Map();
@@ -256,7 +264,7 @@ function show(gi){
   const plain=top&&top[1]/tot>=0.5?top[0]:null;
   const single=legend.size===1;
   $('lg').innerHTML=[...legend.values()].map(v=>{const pl=v.m===plain;
-    return `<span>${pl?'<b class="mu">無印</b>':`<i class="rb${v.init?' ini':''}" style="background:${esc(v.c)}">${esc(v.m)}</i>`}${esc(v.dest)}${/循環/.test(v.dest)?'':' 行き'}${v.air?'（ノンストップ'+(v.joint?'・青波シティバス／常止交通青波 共同運行':'')+'）':(v.init||pl)?'（'+esc(v.labs.join('・'))+'系統）':''}</span>`}).join('');
+    return `<span>${pl?'<b class="mu">無印</b>':`<i class="rb${v.init?' ini':''}" style="background:${esc(v.c)}">${esc(v.m)}</i>`}${esc(v.dest)}${/循環/.test(v.dest)?'':' 行き'}${v.hw?(v.note?'（'+esc(v.note)+'）':'（青波シティバスほか共同運行）'):v.air?'（ノンストップ'+(v.joint?'・青波シティバス／常止交通青波 共同運行':'')+'）':(v.init||pl)?'（'+esc(v.labs.join('・'))+'系統）':''}</span>`}).join('');
   $('tables').innerHTML=DAYS.map(([day,jp])=>{
     const list=deps[day].sort((a,b)=>a.m-b.m);
     let rows='';
@@ -265,7 +273,7 @@ function show(gi){
       const ms=list.filter(x=>Math.floor(x.m/60)===h);
       const w=ms.length>15?Math.floor(729/ms.length*10)/10:null;
       rows+=`<div class="row"><div class="hr">${h}</div><div class="mins">${ms.map(x=>{const v=keys.get(x.kk);
-        const mark=v.mark||v.lab;
+        const mark=v.hw?(v.mark||''):(v.mark||v.lab);
         return `<span class="m${v.isA?' end':''}"${w?` style="width:${w}px;padding-left:2px"`:''}><sup class="${v.mark?'ini':''}" style="background:${v.mark?'#fff':esc(v.c)}">${(single||mark===plain)?'':esc(mark)}</sup><b${w?` style="font-size:${Math.min(25,w*.56).toFixed(1)}px"`:''}>${String(x.m%60).padStart(2,'0')}</b></span>`}).join('')}</div></div>`;
     }
     return `<section class="${day}"><div class="day">${jp}</div>${rows}</section>`;
