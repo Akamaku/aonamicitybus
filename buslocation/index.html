@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>バスロケーション | 青波シティバス</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<style>
+/* VOICE: 停留所で待つ人がスマホで見る接近情報。早く、迷わず
+   IDEA: 停留所の接近表示器と、路線を縦に描いた運行状況図
+   PICTURE: 縦の路線図の上をバスのマークが動く
+   COLOUR and TYPE: サイトのオレンジ #F26F21 と白い札、系統色の番号バッジ。Noto Sans JP
+   LAYOUT: 480〜560px幅の1列。上に時計、タブで「停留所から」「路線から」 */
+:root{color-scheme:light dark;--bg:light-dark(#f5f4f0,#141311);--card:light-dark(#fff,#201f1c);--ink:light-dark(#1a1a1a,#ecebe7);--mut:light-dark(#77736b,#a6a29a);--line:light-dark(#e8e6e0,#34322e);--or:#F26F21;--orsoft:light-dark(#fff0e6,#3a2416);--bl:#2f8fc9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px 40px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{background:var(--or);color:#fff}
+.bar .in{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.bar a{color:#fff;text-decoration:none;font-size:13px;font-weight:600}
+.bar .sp{flex:1}
+.hd{max-width:560px;margin:0 auto;padding:18px 14px 6px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.hd h1{margin:0;font-size:24px;line-height:1.15;font-weight:900;flex:1 1 220px}
+.hd h1 small{display:block;font-size:12px;font-weight:500;color:var(--mut);margin-top:4px}
+.clock{text-align:right}
+.clock b{font-size:30px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1}
+.clock span{display:block;font-size:12px;color:var(--mut)}
+.day{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--orsoft);color:var(--or);margin-left:4px}
+.tabs{display:flex;gap:6px;margin:10px 0 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;font-weight:700;cursor:pointer;color:var(--mut)}
+.tabs button[aria-selected=true]{background:var(--or);color:#fff}
+.note{font-size:12px;color:var(--mut);margin:0 0 10px}
+</style>
+<div class="bar"><div class="in"><a href="../index.html">‹ ホームに戻る</a><span class="sp"></span><a href="../timetable/">時刻表</a></div></div>
+<header class="hd">
+  <h1>バスロケーション<small>青波シティバス 一般路線バスの接近情報</small></h1>
+  <div class="clock"><b id="clk">--:--</b><span id="clkd">読み込み中</span></div>
+</header>
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tStop" aria-selected="true">停留所から</button>
+    <button role="tab" id="tRoute" aria-selected="false">路線から</button>
+  </div>
+  <p class="note">時刻表と運用表どおりに走っているものとして、いまの位置を表示しています（10秒ごとに更新）。</p>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.fld{position:relative;margin-bottom:10px}
+.fld label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:4px}
+.fld input{width:100%;min-height:46px;padding:8px 40px 8px 12px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.fld input:focus{border-color:var(--or);outline:none}
+.fld .x{position:absolute;right:4px;bottom:3px;width:40px;height:40px;border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer}
+.sug{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:4px;box-shadow:0 6px 20px #0002;max-height:260px;overflow:auto}
+.sug button{display:flex;width:100%;text-align:left;padding:10px 12px;border:0;background:none;cursor:pointer;gap:8px;align-items:baseline;min-height:44px}
+.sug button:hover,.sug button:focus{background:var(--orsoft)}
+.sug small{color:var(--mut);font-size:11px}
+.swap{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:13px;font-weight:600}
+.chip[aria-pressed=true]{border-color:var(--or);background:var(--orsoft);color:var(--or)}
+.res{margin-top:14px}
+.rh{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}
+.rh h2{font-size:18px;margin:0}
+.rh span{font-size:12px;color:var(--mut)}
+.bus{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;text-align:left;width:100%}
+.bus:hover{border-color:var(--or)}
+.no{min-width:48px;height:34px;padding:0 6px;border-radius:7px;color:#fff;font-weight:900;font-size:15px;display:grid;place-items:center;font-style:italic;letter-spacing:-.02em}
+.no.t{font-size:11px;font-style:normal;line-height:1.1;text-align:center}
+.dest{font-weight:700;font-size:16px;line-height:1.25}
+.dest small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+.when{text-align:right;white-space:nowrap}
+.when b{font-size:20px;font-variant-numeric:tabular-nums}
+.when small{display:block;font-size:12px;color:var(--mut)}
+.st{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px}
+.pill{font-weight:700;font-size:12px;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.p0{background:#e53935;color:#fff;animation:blink 1.2s infinite}
+.p1{background:#ffe9d9;color:#b4480c}
+.p2{background:light-dark(#eaf4fb,#17313f);color:var(--bl)}
+.p3{background:light-dark(#efeeea,#2b2a27);color:var(--mut)}
+@keyframes blink{50%{opacity:.55}}
+.dots{display:flex;gap:3px;flex:1;max-width:160px}
+.dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--or)}
+.car{font-size:12px;color:var(--mut);white-space:nowrap}
+.empty{text-align:center;color:var(--mut);padding:26px 10px;font-size:14px}
+</style>
+  <section id="pStop">
+    <div class="card">
+      <div class="fld"><label for="qFrom">乗る停留所</label><input id="qFrom" autocomplete="off" placeholder="例：茶志内駅、港が丘駅、高輪平駅"><button class="x" data-x="qFrom" aria-label="消す">×</button><div class="sug" id="sFrom" hidden></div></div>
+      <div class="fld" style="margin-bottom:0"><label for="qTo">降りる停留所（入れると、そこへ行くバスだけ）</label><input id="qTo" autocomplete="off" placeholder="空欄ならすべての方面"><button class="x" data-x="qTo" aria-label="消す">×</button><div class="sug" id="sTo" hidden></div></div>
+    </div>
+    <div class="res" id="rStop"><p class="empty">乗る停留所を入れると、近づいているバスが出ます。</p></div>
+  </section>
+
+<style>
+.sel{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sel select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;font-size:16px}
+.rlist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.rlist button{border:2px solid transparent;border-radius:8px;cursor:pointer;padding:0;background:none}
+.rlist button[aria-pressed=true]{border-color:var(--ink)}
+.dirs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.diag{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 0}
+.row{position:relative;height:46px;display:flex;align-items:center;padding-left:64px;font-size:15px}
+.row::before{content:"";position:absolute;left:39px;top:0;bottom:0;width:6px;background:var(--rc)}
+.row:first-child::before{top:50%}.row:last-child::before{bottom:50%}
+.row::after{content:"";position:absolute;left:34px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--card);border:3px solid var(--rc)}
+.row.mj{font-weight:700;font-size:16px}
+.row.mj::after{border-radius:3px}
+.row .tm{margin-left:auto;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.mk{position:absolute;left:2px;z-index:2;transform:translateY(-50%);display:flex;align-items:center;gap:6px;cursor:pointer;border:0;background:none;padding:0;transition:top 1s linear}
+.mk .ic{width:30px;height:22px;border-radius:5px 5px 3px 3px;background:var(--or);position:relative;box-shadow:0 1px 3px #0005;border:2px solid #fff}
+.mk .ic::before{content:"";position:absolute;left:3px;right:3px;top:3px;height:6px;background:#fff;border-radius:2px}
+.mk .ic::after{content:"";position:absolute;left:4px;right:4px;bottom:-5px;height:5px;background:radial-gradient(circle at 3px 2px,#222 2.5px,transparent 3px),radial-gradient(circle at calc(100% - 3px) 2px,#222 2.5px,transparent 3px)}
+.mk .lb{position:absolute;left:30px;top:-16px;font-size:10px;font-weight:700;background:var(--ink);color:var(--card);padding:0 5px;border-radius:4px;white-space:nowrap;pointer-events:none}
+.legend{font-size:12px;color:var(--mut);margin:8px 2px 0}
+</style>
+  <section id="pRoute" hidden>
+    <div class="sel"><select id="area" aria-label="地区"></select></div>
+    <div class="rlist" id="rl"></div>
+    <div class="dirs" id="dl"></div>
+    <div class="diag" id="dg"></div>
+    <p class="legend" id="lg"></p>
+  </section>
+
+<style>
+.dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:end center;z-index:20;padding:10px}
+.dlg[hidden]{display:none}
+.sheet{width:100%;max-width:540px;max-height:82vh;overflow:auto;background:var(--card);border-radius:16px;padding:16px}
+.sheet h3{margin:0 0 2px;font-size:18px;display:flex;gap:10px;align-items:center}
+.sheet .meta{font-size:13px;color:var(--mut);margin-bottom:10px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.tl li.ps{color:var(--mut)}
+.tl li.nx{background:var(--orsoft);font-weight:700}
+.tl li b{margin-left:auto;font-variant-numeric:tabular-nums}
+.cls{float:right;min-width:44px;min-height:44px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut)}
+.tset{margin-top:22px;font-size:13px;color:var(--mut)}
+.tset summary{cursor:pointer;min-height:36px}
+.tset .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.tset input,.tset select,.tset button{min-height:42px;border:1.5px solid var(--line);border-radius:9px;background:var(--card);padding:4px 10px;font-size:16px}
+.tset button{cursor:pointer;font-weight:700}
+</style>
+  <details class="tset"><summary>時刻・曜日を指定して見る</summary>
+    <div class="r"><input type="time" id="fT" aria-label="時刻"><select id="fD" aria-label="曜日"><option value="">曜日：自動</option><option value="wd">平日</option><option value="sa">土曜</option><option value="ho">休日</option></select><button id="fGo">この時刻で見る</button><button id="fNow">現在時刻に戻す</button></div>
+    <p style="margin:8px 0 0">曜日は自動で土曜・日曜を判定します。祝日は「休日」を選んでください。</p>
+  </details>
+</main>
+<div class="dlg" id="dlg" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dT"><button class="cls" id="dX" aria-label="閉じる">×</button><div id="dB"></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=m=>{m=Math.round(m);return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`};
+const AREA={chashinai:'茶志内・緑ヶ丘',takanawa:'高輪',asahigaoka:'朝日ヶ丘',aonami:'青波'};
+const DAYN={wd:'平日',sa:'土曜',ho:'休日'};
+let T=null,U=null,N=[],DIRS=[],fix=null,byStop=new Map(),UM={};
+
+async function load(p){for(const u of p){try{const r=await fetch(u);if(r.ok)return await r.json()}catch(e){}}throw new Error('load')}
+// ---- いまの時刻（4時前は前日のダイヤの24時台以降として扱う）
+function clock(){
+  const d=new Date();let m=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;let base=new Date(d);
+  if(m<240){m+=1440;base.setDate(base.getDate()-1)}
+  let day=base.getDay()===0?'ho':base.getDay()===6?'sa':'wd';
+  if(fix){m=fix.m;if(fix.d)day=fix.d}
+  return {m,day};
+}
+// ---- 便ごとの停留所時刻（同じ分の停留所は1分の中で均等に分ける）
+function times(d,tr){const f=tr[1],l=tr[2],a=[];for(let k=f;k<=l;k++)a.push(tr[0]+d.o[k]-d.o[f]);return a}
+function vtimes(a){const v=a.slice();let i=0;while(i<v.length){let j=i;while(j+1<v.length&&a[j+1]===a[i])j++;
+  const g=j-i+1,nx=j+1<a.length?a[j+1]:a[i]+1;for(let q=0;q<g;q++)v[i+q]=a[i]+(nx-a[i])*q/g;i=j+1}return v}
+function label(d,tr){let n=d.ln||d.n;if(tr[3]===1&&d.a!=='chashinai'&&!/A$/.test(n))n+='A';return n}
+function car(di,tr,day){const L=(UM[day]||{})[di];if(!L)return null;const h=L.get(tr[0]+'|'+tr[1]);return h==null?null:U.v[h]}
+function prep(){
+  N=T.names;DIRS=T.dirs.map((d,i)=>Object.assign({i},d)).filter(d=>!d.air&&!d.hw);for(const d of DIRS)DI[d.i]=d;
+  for(const d of DIRS)d.s.forEach((s,k)=>{if(!byStop.has(s))byStop.set(s,[]);byStop.get(s).push([d.i,k])});
+  for(const day of ['wd','sa','ho']){UM[day]={};const D=U.d[day]||{};for(const di in D){const m=new Map();for(const [t,f,v] of D[di])m.set(t+'|'+f,v);UM[day][di]=m}}
+}
+const DI={};const dirOf=i=>DI[i];
+// ---- 便の状態：pos は停留所番号（小数）。走っていなければ null
+function state(d,tr,now){const a=times(d,tr),v=vtimes(a),f=tr[1];
+  if(now<a[0])return {wait:true,a,v};if(now>a[a.length-1]+.5)return {done:true,a,v};
+  let k=0;while(k+1<v.length&&v[k+1]<=now)k++;const fr=k+1<v.length?(now-v[k])/(v[k+1]-v[k]||1):0;
+  return {run:true,pos:f+k+Math.min(Math.max(fr,0),1),a,v}}
+
+// ===== 停留所から
+let from=null,to=null;
+function sug(inp,box,cb){
+  const q=inp.value.trim();if(!q){box.hidden=true;return}
+  const hit=[];for(const [s] of byStop){const n=N[s];if(n.includes(q))hit.push(s)}
+  hit.sort((a,b)=>(N[a].indexOf(q)-N[b].indexOf(q))||N[a].length-N[b].length);
+  const ar=s=>[...new Set(byStop.get(s).map(([i])=>AREA[dirOf(i).a]))].join('・');
+  box.innerHTML=hit.slice(0,12).map(s=>`<button data-s="${s}">${esc(N[s])}<small>${esc(ar(s))}</small></button>`).join('')||'<p class="empty" style="padding:12px">見つかりません</p>';
+  box.hidden=false;box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=+b.dataset.s;inp.value=N[s];box.hidden=true;cb(s)};
+}
+$('qFrom').addEventListener('input',()=>sug($('qFrom'),$('sFrom'),s=>{from=s;save();drawStop()}));
+$('qTo').addEventListener('input',()=>sug($('qTo'),$('sTo'),s=>{to=s;save();drawStop()}));
+document.querySelectorAll('.x').forEach(b=>b.addEventListener('click',()=>{const i=$(b.dataset.x);i.value='';if(b.dataset.x==='qFrom')from=null;else to=null;save();drawStop();i.focus()}));
+document.addEventListener('click',e=>{if(!e.target.closest('.fld'))$('sFrom').hidden=$('sTo').hidden=true});
+let dirFilter='';
+function drawStop(){
+  const R=$('rStop');if(from==null){R.innerHTML='<p class="empty">乗る停留所を入れると、近づいているバスが出ます。</p>';return}
+  const {m:now,day}=clock();const list=[];
+  for(const [di,k] of byStop.get(from)||[]){const d=dirOf(di);
+    let kt=-1;if(to!=null){kt=d.s.indexOf(to,k+1);if(kt<0)continue}
+    for(const tr of d.t[day]){if(k<tr[1]||k>=tr[2])continue;if(kt>=0&&kt>tr[2])continue;
+      const at=tr[0]+d.o[k]-d.o[tr[1]];if(at<now-.5||at>now+120)continue;
+      const st=state(d,tr,now);if(st.run&&st.pos>k+.01)continue;
+      list.push({d,tr,k,at,st,kt})}}
+  list.sort((x,y)=>x.at-y.at);
+  const dests=[...new Set(list.map(x=>N[x.d.s[x.tr[2]]]))];
+  if(dirFilter&&!dests.includes(dirFilter))dirFilter='';
+  const show=list.filter(x=>!dirFilter||N[x.d.s[x.tr[2]]]===dirFilter).slice(0,14);
+  let h=`<div class="rh"><h2>${esc(N[from])}</h2><span>${to!=null?esc(N[to])+' 方面 ・ ':''}${DAYN[day]}ダイヤ ・ 2時間以内</span></div>`;
+  if(dests.length>1)h+=`<div class="swap" style="margin-bottom:10px"><button class="chip" data-f="" aria-pressed="${!dirFilter}">すべて</button>${dests.map(n=>`<button class="chip" data-f="${esc(n)}" aria-pressed="${dirFilter===n}">${esc(n)}行</button>`).join('')}</div>`;
+  if(!show.length)h+=`<p class="empty">2時間以内に来るバスはありません。${to!=null?'<br>降りる停留所を消すと、ほかの方面も出ます。':''}</p>`;
+  h+=show.map((x,j)=>{const {d,tr,k,at,st}=x,lb=label(d,tr),c=car(d.i,tr,day);
+    let p,txt,dots='';
+    if(st.run){const n=Math.ceil(k-st.pos-1e-6);
+      if(n<=0){p='p0';txt='まもなく到着'}else{p=n<=3?'p1':'p2';txt=`${n}つ前の停留所を通過`}
+      const back=5;dots='<span class="dots" aria-hidden="true">'+Array.from({length:back},(_,q)=>`<i class="${back-q<=n?'':'on'}"></i>`).join('')+'</span>';
+      if(n<=back)dots='<span class="dots" aria-hidden="true">'+Array.from({length:back},(_,q)=>`<i class="${q===back-n?'on':''}"></i>`).join('')+'</span>';else dots='';
+    }else{p='p3';txt=`${esc(N[d.s[tr[1]]])}を ${hm(st.a[0])} 発車予定`;if(tr[1]===k)txt='始発 '+hm(at)+' 発車予定'}
+    const arr=x.kt>=0?`<small>${esc(N[d.s[x.kt]])} ${hm(tr[0]+d.o[x.kt]-d.o[tr[1]])}着</small>`:`<small>${esc(AREA[d.a])} ${lb.length>3?'':''}</small>`;
+    const mins=Math.max(0,Math.round(at-now));
+    return `<button class="bus" data-j="${j}"><span class="no${lb.length>4?' t':''}" style="background:${esc(d.c)}">${esc(lb)}</span>
+      <span class="dest">${esc(N[d.s[tr[2]]])} 行${tr[3]===2?' <small>深夜バス</small>':''}${arr}</span>
+      <span class="when"><b>${hm(at)}</b><small>${mins===0?'まもなく':'あと'+mins+'分'}</small></span>
+      <span class="st"><span class="pill ${p}">${txt}</span>${dots}<span class="car" style="margin-left:auto">${c?esc(c[0])+'号車':''}</span></span></button>`}).join('');
+  R.innerHTML=h;
+  R.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{dirFilter=b.dataset.f;drawStop()});
+  R.querySelectorAll('.bus').forEach(b=>b.onclick=()=>{const x=show[+b.dataset.j];detail(x.d,x.tr)});
+}
+
+// ===== 路線から
+let rArea='chashinai',rKey=null,rDir=null;
+function routes(a){const m=new Map();for(const d of DIRS){if(d.a!==a)continue;const k=d.ln||d.n;if(!m.has(k))m.set(k,{k,c:d.c,dirs:[]});m.get(k).dirs.push(d)}
+  return [...m.values()].sort((x,y)=>(parseInt(x.k)||999)-(parseInt(y.k)||999)||x.k.localeCompare(y.k,'ja'))}
+$('area').innerHTML=Object.entries(AREA).map(([k,v])=>`<option value="${k}">${v}地区</option>`).join('');
+$('area').addEventListener('change',()=>{rArea=$('area').value;rKey=null;rDir=null;save();drawRoute()});
+function drawRoute(){
+  $('area').value=rArea;const R=routes(rArea);if(!R.length)return;
+  if(!R.find(r=>r.k===rKey))rKey=R[0].k;const r=R.find(x=>x.k===rKey);
+  if(!r.dirs.find(d=>d.i===rDir))rDir=r.dirs[0].i;const d=dirOf(rDir);
+  $('rl').innerHTML=R.map(x=>`<button aria-pressed="${x.k===rKey}" data-k="${esc(x.k)}"><span class="no${x.k.length>4?' t':''}" style="background:${esc(x.c)}">${esc(x.k)}</span></button>`).join('');
+  $('rl').querySelectorAll('button').forEach(b=>b.onclick=()=>{rKey=b.dataset.k;rDir=null;save();drawRoute()});
+  $('dl').innerHTML=r.dirs.map(x=>`<button class="chip" aria-pressed="${x.i===rDir}" data-i="${x.i}">${esc(N[x.s[0]])} → ${esc(N[x.s[x.s.length-1]])}${x.loop?'（循環）':''}</button>`).join('');
+  $('dl').querySelectorAll('button').forEach(b=>b.onclick=()=>{rDir=+b.dataset.i;save();drawRoute()});
+  const {m:now,day}=clock(),RH=46;
+  const nextAt=d.s.map(()=>null);const buses=[];
+  for(const tr of d.t[day]){const st=state(d,tr,now);
+    if(st.run)buses.push({tr,st});
+    for(let k=tr[1];k<tr[2]||(k===tr[2]&&tr[2]===d.s.length-1&&false);k++){const at=tr[0]+d.o[k]-d.o[tr[1]];if(at>=now&&(st.run?st.pos<=k:true)&&(nextAt[k]==null||at<nextAt[k]))nextAt[k]=at}}
+  const maj=new Set([d.s[0],d.s[d.s.length-1]]);
+  let h=d.s.map((s,k)=>`<div class="row${maj.has(s)||/駅|バスターミナル/.test(N[s])?' mj':''}" style="--rc:${esc(d.c)}">${esc(N[s])}<span class="tm">${nextAt[k]!=null&&k<d.s.length-1?'次 '+hm(nextAt[k]):''}</span></div>`).join('');
+  h+=buses.map(({tr,st},j)=>{const c=car(d.i,tr,day),lb=label(d,tr),y=10+(st.pos+.5)*RH,partial=tr[2]<d.s.length-1;
+    return `<button class="mk" data-j="${j}" style="top:${y}px" aria-label="${esc((c?c[0]+'号車 ':'')+lb+' '+N[d.s[tr[2]]]+'行')}"><span class="ic" style="background:${esc(d.c)}"></span><span class="lb">${esc(c?c[0]:lb)}${partial||lb!==(d.ln||d.n)?' '+esc(lb)+'・'+esc(N[d.s[tr[2]]]):''}</span></button>`}).join('');
+  $('dg').innerHTML=h;$('dg').style.paddingTop='10px';
+  $('dg').querySelectorAll('.mk').forEach(b=>b.onclick=()=>{const x=buses[+b.dataset.j];detail(d,x.tr)});
+  $('lg').textContent=buses.length?`いま ${buses.length} 台が走っています（${DAYN[day]}ダイヤ）。マークを押すと便の詳しい時刻が出ます。`:`いまこの方面を走っているバスはありません（${DAYN[day]}ダイヤ）。`;
+}
+
+// ===== 便の詳細
+function detail(d,tr){const {m:now,day}=clock(),st=state(d,tr,now),c=car(d.i,tr,day),lb=label(d,tr);
+  const nx=st.run?Math.ceil(st.pos-1e-6):-1;
+  let h=`<h3 id="dT"><span class="no${lb.length>4?' t':''}" style="background:${esc(d.c)}">${esc(lb)}</span>${esc(N[d.s[tr[2]]])} 行</h3>
+  <p class="meta">${esc(AREA[d.a])}地区 ・ ${DAYN[day]}ダイヤ${c?` ・ ${esc(c[0])}号車（${esc(c[1])}）`:''}<br>${st.run?'運行中':st.wait?'まだ発車していません':'運行を終えました'}</p><ol class="tl">`;
+  for(let k=tr[1];k<=tr[2];k++){const at=tr[0]+d.o[k]-d.o[tr[1]],cls=st.done||(st.run&&k<nx)?'ps':k===nx?'nx':'';
+    h+=`<li class="${cls}">${k===nx?'▶ ':''}${esc(N[d.s[k]])}<b>${hm(at)}${k===tr[2]?' 着':''}</b></li>`}
+  $('dB').innerHTML=h+'</ol>';$('dlg').hidden=false;$('dX').focus()}
+$('dX').onclick=()=>$('dlg').hidden=true;$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').hidden=true});
+
+// ===== タブ・時計・保存
+function tab(r){$('tStop').setAttribute('aria-selected',!r);$('tRoute').setAttribute('aria-selected',r);$('pStop').hidden=r;$('pRoute').hidden=!r;save();tick()}
+$('tStop').onclick=()=>tab(false);$('tRoute').onclick=()=>tab(true);
+$('fGo').onclick=()=>{const v=$('fT').value;if(!v)return;let [H,M]=v.split(':').map(Number);let m=H*60+M;if(m<240)m+=1440;fix={m,d:$('fD').value||null};tick()};
+$('fD').onchange=()=>{if(fix){fix.d=$('fD').value||null;tick()}else if($('fD').value){const c=clock();fix={m:c.m,d:$('fD').value,live:true};tick()}};
+$('fNow').onclick=()=>{fix=null;$('fD').value='';tick()};
+function save(){try{localStorage.setItem('aonami-busloc',JSON.stringify({from,to,rArea,rKey,rDir,route:!$('pRoute').hidden}))}catch(e){}}
+function tick(){const {m,day}=clock();$('clk').textContent=hm(Math.floor(m)%1440===m%1440?Math.floor(m):Math.floor(m)).replace(/^2[4-9]/,x=>String(+x-24));
+  $('clkd').innerHTML=`${fix?'指定時刻':'現在時刻'}<span class="day">${DAYN[day]}</span>`;
+  if(!$('pStop').hidden)drawStop();else drawRoute()}
+Promise.all([load(['tt.json','../timetable/tt.json']),load(['unyo.json'])]).then(([a,b])=>{T=a;U=b;prep();
+  let s=null;try{s=JSON.parse(localStorage.getItem('aonami-busloc'))}catch(e){}
+  if(s){from=s.from??null;to=s.to??null;rArea=s.rArea||rArea;rKey=s.rKey;rDir=s.rDir;if(from!=null&&N[from])$('qFrom').value=N[from];if(to!=null&&N[to])$('qTo').value=N[to];if(s.route)tab(true)}
+  if(from==null){const k=N.indexOf('茶志内駅');if(k>=0){from=k;$('qFrom').value=N[k]}}
+  tick();setInterval(()=>{if(fix&&fix.live)fix.m+=10/60;else if(fix)fix.m+=10/60;tick()},10000)})
+.catch(()=>{$('clkd').textContent='データを読み込めませんでした';$('rStop').innerHTML='<p class="empty">データを読み込めませんでした。</p>'});
+}
+</script>
+</body>
+</html>
