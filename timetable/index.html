@@ -82,7 +82,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "ZMG","Zen Ma
 .legend{height:58px;overflow:hidden;align-content:flex-start;display:flex;flex-wrap:wrap;gap:3px 14px;padding:6px 10px;background:#fff;border-top:2px solid #111;font-size:13px;font-weight:700}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .mu{font-size:12px;border:1px solid #111;padding:0 4px;line-height:15px}
-.rb.ini{font-style:normal;font-family:'ZMG';background:#fff!important;color:#111}
+.rb.ini{font-style:normal;font-family:'ZMG';background:#fff!important;color:#111;min-width:18px;line-height:16px;padding:0 2px}
 .rb{display:inline-block;min-width:20px;padding:0 3px;border:1px solid #111;font:italic 700 11px/15px "Roboto Condensed",sans-serif;text-align:center;color:#fff}
 .day{color:#fff;text-align:center;font-family:"ZMG";font-weight:900;font-size:26px;letter-spacing:.9em;text-indent:.9em;line-height:36px;border-top:2px solid #111;border-bottom:2px solid #111;text-shadow:0 0 2px rgb(0 0 0/.35)}
 .wd .day{background:#0070c0}.sa .day{background:#00b050}.ho .day{background:#ff0000}
@@ -93,7 +93,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "ZMG","Zen Ma
 .m{display:inline-flex;align-items:baseline;width:calc(146px / 3);height:26px;padding-left:4px}
 .m b{font:700 25px/26px "Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:-.03em;transform:scaleX(.9);transform-origin:left}
 .m sup{font:italic 700 9.5px/12px "Roboto Condensed","ZMG",sans-serif;align-self:flex-start;margin:2px 1px 0 0;padding:0 2px;min-width:11px;text-align:center;color:#fff;border-radius:2px}
-.m sup.ini{font-style:normal;background:#fff;color:#111;border:1px solid #111;line-height:10px}
+.m sup.ini{font:normal 700 10.5px/13px 'ZMG',sans-serif;background:#fff;color:#111;border:1px solid #111;padding:0 1px;min-width:15px;height:15px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:1px}
 .m sup:empty{display:none}
 .m.end b{text-decoration:underline;text-decoration-thickness:2px}
 .notice:empty{display:none}
@@ -231,11 +231,11 @@ function show(gi){
     const d=D.dirs[di];
     for(const [day] of DAYS)for(const [t,f,l,a,tl,mk] of d.t[day]){
       if(k<f||k>=l)continue;
-      const lab=d.air?'空':d.hw?(mk||'高'):d.n+(a===1?'A':'');
+      const lab=d.air?'空':d.hw?(mk||D.names[d.s[l]][0]):d.n+(a===1?'A':'');
       const dest=d.ln||(D.names[d.s[l]]+(d.loop?'（循環）':''));
       const path=d.s.slice(k,l+1).join(',');
       const kk=d.a+'|'+lab+'|'+dest+(a===2?'|深':'')+(d.hw?'|hw'+(mk||''):'');
-      if(!keys.has(kk))keys.set(kk,d.hw?{lab,dest,path:'hw'+kk,c:mk?'#c00':d.c,isA:false,hw:true,hwn:d.n,note:mk?d.notes[mk]:null,mark:mk||null}:d.air?{lab:'空',dest,path:'air'+d.s.join(','),c:d.c,isA:false,air:true,joint:Object.values(d.op||{}).some(o=>o[0]==='常')}:a===2?{lab,dest:dest,path:'night',c:'#111',isA:false,mark:'深',night:true,shared:[lab]}:{lab,dest,path,c:d.c,isA:a===1});
+      if(!keys.has(kk))keys.set(kk,d.hw?{lab,dest,path:'hw'+kk,c:mk?'#c00':d.c,isA:false,hw:true,hwn:d.n,note:mk?d.notes[mk]:null,mark:lab}:d.air?{lab:'空',dest,path:'air'+d.s.join(','),c:d.c,isA:false,air:true,joint:Object.values(d.op||{}).some(o=>o[0]==='常')}:a===2?{lab,dest:dest,path:'night',c:'#111',isA:false,mark:'深',night:true,shared:[lab]}:{lab,dest,path,c:d.c,isA:a===1});
       deps[day].push({m:tl?tl[k]:t+d.o[k]-d.o[f],kk});
     }
   }
@@ -273,7 +273,7 @@ function show(gi){
       const ms=list.filter(x=>Math.floor(x.m/60)===h);
       const w=ms.length>15?Math.floor(729/ms.length*10)/10:null;
       rows+=`<div class="row"><div class="hr">${h}</div><div class="mins">${ms.map(x=>{const v=keys.get(x.kk);
-        const mark=v.hw?(v.mark||''):(v.mark||v.lab);
+        const mark=v.mark||v.lab;
         return `<span class="m${v.isA?' end':''}"${w?` style="width:${w}px;padding-left:2px"`:''}><sup class="${v.mark?'ini':''}" style="background:${v.mark?'#fff':esc(v.c)}">${(single||mark===plain)?'':esc(mark)}</sup><b${w?` style="font-size:${Math.min(25,w*.56).toFixed(1)}px"`:''}>${String(x.m%60).padStart(2,'0')}</b></span>`}).join('')}</div></div>`;
     }
     return `<section class="${day}"><div class="day">${jp}</div>${rows}</section>`;
