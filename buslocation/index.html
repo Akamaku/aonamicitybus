@@ -74,7 +74,7 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
       <span class="tx"><b>乗るバスを調べる</b><span>出発・到着の停留所と日時から<br>乗るバスをご案内します</span></span></a>
   </div>
   <div class="sm">
-    <a href="../mailalert.html"><svg width="44" height="32" viewBox="0 0 44 32" aria-hidden="true"><rect x="2" y="2" width="40" height="28" rx="4" fill="none" stroke="#8f8b84" stroke-width="3"/><path d="M4 5l18 14L40 5" fill="none" stroke="#8f8b84" stroke-width="3"/></svg>接近案内メールの登録</a>
+    <a href="#mail"><svg width="44" height="32" viewBox="0 0 44 32" aria-hidden="true"><rect x="2" y="2" width="40" height="28" rx="4" fill="none" stroke="#8f8b84" stroke-width="3"/><path d="M4 5l18 14L40 5" fill="none" stroke="#8f8b84" stroke-width="3"/></svg>接近案内メールの登録</a>
     <a href="../routes.html"><svg width="40" height="34" viewBox="0 0 40 34" aria-hidden="true"><path d="M3 5l11-3 12 3 11-3v27l-11 3-12-3-11 3z" fill="#8f8b84"/><path d="M10 22c6 0 4-10 10-10s5 8 10 6" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="10" cy="22" r="2.5" fill="#fff"/><circle cx="30" cy="18" r="2.5" fill="#fff"/></svg>路線図・運賃のご案内</a>
   </div>
   <div class="info"><h3>このサービスについて</h3><p>一般路線バスの全系統について、接近情報・のりば・乗り換えをご案内します。空港連絡バス・高速バスは対象外です。表示は時刻表と運用表どおりに走っているものとしています。</p></div>
@@ -248,6 +248,56 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 </section>
 
 <style>
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.mcard h3{font-size:16px;margin:0 0 10px}
+.tabs2{display:flex;border-bottom:2px solid var(--line);margin-bottom:12px}
+.tabs2 button{flex:1;min-height:44px;border:0;background:none;font-weight:700;color:var(--mut);cursor:pointer}
+.tabs2 button[aria-selected=true]{color:var(--or);box-shadow:inset 0 -3px 0 var(--or)}
+.in1{width:100%;min-height:46px;padding:8px 12px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:light-dark(#efefef,#2a2926);margin-bottom:10px}
+.sel1{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px;font-size:16px;margin-bottom:10px}
+.lb1{display:block;font-size:13px;font-weight:700;margin:4px 0}
+.times{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto;margin-bottom:10px}
+.times button{min-width:64px;min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-variant-numeric:tabular-nums;font-weight:700}
+.times button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
+.times small{display:block;font-size:10px;font-weight:500}
+.wds{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.wds button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.wds button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
+.who{display:flex;align-items:center;gap:10px;font-size:13px;background:var(--orsoft);border-radius:8px;padding:8px 12px}
+.who button{margin-left:auto;border:1.5px solid var(--line);background:var(--card);border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer}
+.rg{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
+.rg b{display:block;font-size:15px}
+.rg button{margin-left:auto;border:1.5px solid #e57373;color:#d32f2f;background:var(--card);border-radius:8px;min-height:38px;padding:0 12px;cursor:pointer;font-weight:700;flex:none}
+.ok{color:#2e7d32;font-weight:700;font-size:13px}
+</style>
+<section id="vMail" hidden>
+  <h2 class="ttl">接近案内メール</h2>
+  <p class="sub">乗りたい便が近づくと、指定した分前にメールでお知らせします。</p>
+  <div id="mAuth" class="mcard">
+    <div class="tabs2"><button id="mTL" aria-selected="true">ログイン</button><button id="mTS" aria-selected="false">新規アカウント登録</button></div>
+    <label class="lb1" for="mE">メールアドレス</label><input class="in1" id="mE" type="email" autocomplete="email">
+    <label class="lb1" for="mP">パスワード<span id="mPh">（8文字以上）</span></label><input class="in1" id="mP" type="password" autocomplete="current-password">
+    <div id="mP2w" hidden><label class="lb1" for="mP2">パスワード（確認）</label><input class="in1" id="mP2" type="password" autocomplete="new-password"></div>
+    <button class="go" id="mAuthGo">ログイン</button><p class="msg" id="mAuthMsg"></p>
+  </div>
+  <div id="mMain" hidden>
+    <div class="who"><span><b id="mWho"></b> でログイン中</span><button id="mOut">ログアウト</button></div>
+    <div class="mcard"><h3>新しく登録する</h3>
+      <div class="fld"><label for="mq">乗る停留所</label><div class="row2"><input id="mq" autocomplete="off" placeholder="停留所名を入力"><button class="hb" data-h="mq">履歴 ▼</button></div><div class="sug" id="mqs" hidden></div></div>
+      <label class="lb1" for="mPl">のりば・行先</label><select class="sel1" id="mPl"></select>
+      <label class="lb1">便（この停留所の発車時刻）</label>
+      <div class="tdays" id="mDays" style="margin:0 0 8px"><button data-d="wd">平日</button><button data-d="sa">土曜</button><button data-d="ho">休日</button></div>
+      <div class="times" id="mTimes"></div>
+      <label class="lb1" for="mLead">お知らせする時間</label><select class="sel1" id="mLead"><option value="5">5分前</option><option value="10" selected>10分前</option><option value="15">15分前</option><option value="20">20分前</option><option value="30">30分前</option></select>
+      <label class="lb1">お知らせする曜日</label><div class="wds" id="mWd"></div>
+      <button class="go" id="mReg">登録する</button><p class="msg" id="mMsg"></p>
+    </div>
+    <div class="mcard"><h3>登録済みのお知らせ</h3><div id="mList"><p class="empty">読み込み中…</p></div></div>
+  </div>
+  <p class="sub" style="margin-top:14px">※時刻表どおりに走っているものとしてお知らせします。祝日は曜日どおり（平日など）のダイヤで送ります。</p>
+</section>
+
+<style>
 .rsel{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px}
 .rsel select{min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px;font-size:16px}
 .rlist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -325,7 +375,7 @@ function state(d,tr,now){const a=times(d,tr),v=vtimes(a),f=tr[1];
   let k=0;while(k+1<v.length&&v[k+1]<=now)k++;const fr=k+1<v.length?(now-v[k])/(v[k+1]-v[k]||1):0;
   return {run:true,pos:f+k+Math.min(Math.max(fr,0),1),a}}
 const dest=(d,tr)=>N[d.s[tr[2]]]+(d.loop&&tr[2]===d.s.length-1?'（循環）':'');
-function prep(){N=T.names;DIRS=T.dirs.map((d,i)=>Object.assign({i},d)).filter(d=>!d.air&&!d.hw);
+function prep(){N=T.names;DIRS=T.dirs.map((d,i)=>Object.assign({i},d)).filter(d=>!d.hw&&(!d.air||d.a==='takanawa'));
   for(const d of DIRS){DI[d.i]=d;d.s.forEach((s,k)=>{if(!byStop.has(s))byStop.set(s,[]);byStop.get(s).push([d.i,k])})}
   for(const day of ['wd','sa','ho']){UM[day]={};const D=U.d[day]||{};for(const di in D){const m=new Map();for(const [t,f,v] of D[di])m.set(t+'|'+f,v);UM[day][di]=m}}}
 const LS={get(){try{return JSON.parse(localStorage.getItem('aonami-busnavi'))||{}}catch(e){return {}}},set(o){try{localStorage.setItem('aonami-busnavi',JSON.stringify(Object.assign(LS.get(),o)))}catch(e){}}};
@@ -349,7 +399,10 @@ document.addEventListener('click',e=>{if(!e.target.closest('.fld'))document.quer
 const SPECIAL={'茶志内駅':{area:'chashinai',plats:[{no:1,routes:['8']},{no:2,routes:['2','3','6']},{no:3,routes:['4','7']},{no:4,routes:['5','5A']},{no:5,routes:['1']}]}};
 function isMajor(sid){if(/駅|ターミナル/.test(N[sid]))return true;return byStop.get(sid).some(([di,k])=>k===0||k===dirOf(di).s.length-1)}
 function groups(sid){
-  const deps=byStop.get(sid).filter(([di,k])=>k<dirOf(di).s.length-1);if(!deps.length)return [];
+  let deps=byStop.get(sid).filter(([di,k])=>k<dirOf(di).s.length-1&&!noBoard(dirOf(di),k));if(!deps.length)return [];
+  const air=deps.filter(([di])=>dirOf(di).air);deps=deps.filter(([di])=>!dirOf(di).air);
+  const out=groups0(sid,deps);if(air.length)out.push({plat:out.filter(g=>g.plat).length+1,list:air,air:true});return out}
+function groups0(sid,deps){if(!deps.length)return [];
   const sp=SPECIAL[N[sid]];
   if(sp)return sp.plats.map(p=>{const l=deps.filter(([di])=>dirOf(di).a===sp.area&&p.routes.includes(dirOf(di).n));return l.length?{plat:p.no,list:l}:null}).filter(Boolean);
   const major=isMajor(sid),g=new Map();
@@ -358,8 +411,9 @@ function groups(sid){
   if(major){const MAXP=N[sid]==='高輪平駅'?8:5;while(arr.length>MAXP){arr.sort((a,b)=>a.length-b.length);const s0=arr.shift(),nx=dirOf(s0[0][0]).s[s0[0][1]+1];const t=arr.find(x=>dirOf(x[0][0]).s[x[0][1]+1]===nx)||arr[0];t.push(...s0)}
     arr.sort((a,b)=>Math.min(...a.map(([di])=>parseInt(dirOf(di).n)||99))-Math.min(...b.map(([di])=>parseInt(dirOf(di).n)||99)));return arr.map((l,i)=>({plat:i+1,list:l}))}
   return arr.map(l=>({list:l,next:dirOf(l[0][0]).s[l[0][1]+1]}))}
-const gname=g=>g.plat?`${CIRC[g.plat-1]}のりば`:`${N[g.next]} 方面`;
+const gname=g=>g.air?`${g.plat?CIRC[g.plat-1]+'のりば　':''}空港連絡バス`:g.plat?`${CIRC[g.plat-1]}のりば`:`${N[g.next]} 方面`;
 const allT=d=>d.t.wd.concat(d.t.sa,d.t.ho);
+const noBoard=(d,k)=>!!(d.nb&&d.nb.includes(k));
 
 // ===== 接近情報：停留所 → 行先選択 → 接近一覧
 const A={stop:null,dests:null,via:null,order:'arr',route:'',plat:'',mode:'board',tday:null,troute:''};
@@ -412,8 +466,9 @@ function drawBoard(){
     return `<article class="ap"><div class="h"><span class="n">${i+1}</span>定刻：<b>${hm(t)}</b>${run?'（定時運行中）':''}<span class="tag ${run?'on':'off'}">${run?'受信中':'未受信'}</span></div>
       ${bar}<div class="ex">${run?hm(t)+' 到着予定':'定刻 '+hm(t)}</div>
       <dl><dt>系統：</dt><dd>${badge(d,lb)}</dd><dt>行先：</dt><dd>${esc(dest(d,tr))}行${tr[3]===2?'（深夜バス）':''}</dd>${c?`<dt>車両：</dt><dd>${esc(c[0])}号車（${esc(c[1])}）</dd>`:''}</dl>
-      <div class="pos">${pos}</div><button class="lk" data-i="${i}">このバスの位置を見る</button></article>`}).join(''):'<p class="empty">2時間半以内に来るバスはありません。</p>';
-  $('bList').querySelectorAll('.lk').forEach(b=>b.onclick=()=>{A.mode='board';const x=L[+b.dataset.i];R.area=x.d.a;R.key=x.d.ln||x.d.n;R.dir=x.d.i;R.hl=A.stop;go('routes')});
+      <div class="pos">${pos}</div><button class="lk" data-i="${i}">このバスの位置を見る</button>　<button class="lk ml" data-i="${i}">この便の接近メールを登録</button></article>`}).join(''):'<p class="empty">2時間半以内に来るバスはありません。</p>';
+  $('bList').querySelectorAll('.ml').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=L[+b.dataset.i];M.pre={stop:A.stop,plat:A.plat,dests:A.dests,time:x.t,day,route:label(x.d,x.tr),dest:dest(x.d,x.tr)};go('mail')});
+  $('bList').querySelectorAll('.lk:not(.ml)').forEach(b=>b.onclick=()=>{A.mode='board';const x=L[+b.dataset.i];R.area=x.d.a;R.key=x.d.ln||x.d.n;R.dir=x.d.i;R.hl=A.stop;go('routes')});
 }
 const setP=(on,off)=>{$(on).setAttribute('aria-pressed',true);$(off).setAttribute('aria-pressed',false)};
 $('oArr').onclick=()=>{A.order='arr';setP('oArr','oSch');drawBoard()};
@@ -452,6 +507,52 @@ function drawTT(){
   $('tLeg').innerHTML='<h3>【凡例】</h3>'+keys.map(k=>{const [lb,ds]=k.split('|');return `<p>${MK.get(k)?esc(MK.get(k))+'＝':'無印＝'}${esc(ds)}行 [${esc(lb)}]</p>`}).join('')+'<h3>【備考】</h3><p>深夜バスは24時台・25時台に表示しています。</p>';
 }
 
+// ===== 接近案内メール
+const MAIL_API=window.MAIL_API||'https://script.google.com/macros/s/AKfycbzUSWqxX6CLS-2ebkytQZfM4QZ_ffYLQCoP2yXO-siNXOHIKB82PPnfR47b2jvkeaaW/exec';
+const WDS=['月','火','水','木','金','土','日'],DEFWD={wd:['月','火','水','木','金'],sa:['土'],ho:['日']};
+const M={signup:false,stop:null,rows:[],day:'wd',time:null,wd:new Set(DEFWD.wd),pre:null};
+async function api(p){const tok=LS.get().tok;const r=await fetch(MAIL_API,{method:'POST',body:JSON.stringify(Object.assign({token:tok},p))});const j=await r.json();if(j.relogin){LS.set({tok:null,mail:null});drawMail()}return j}
+$('mTL').onclick=()=>{M.signup=false;authTab()};$('mTS').onclick=()=>{M.signup=true;authTab()};
+function authTab(){$('mTL').setAttribute('aria-selected',!M.signup);$('mTS').setAttribute('aria-selected',M.signup);$('mP2w').hidden=!M.signup;$('mPh').hidden=!M.signup;$('mAuthGo').textContent=M.signup?'アカウントを作成':'ログイン';$('mAuthMsg').textContent=''}
+$('mAuthGo').onclick=async()=>{const email=$('mE').value.trim(),pass=$('mP').value;
+  if(M.signup&&pass!==$('mP2').value){$('mAuthMsg').textContent='パスワードが一致しません';return}
+  $('mAuthMsg').textContent='送信中…';
+  try{const j=await api({action:M.signup?'signup':'auth',email,pass});if(!j.ok){$('mAuthMsg').textContent=j.error||'ログインできませんでした';return}
+    LS.set({tok:j.token,mail:j.email});$('mP').value=$('mP2').value='';drawMail()}catch(e){$('mAuthMsg').textContent='通信できませんでした。時間をおいてお試しください。'}};
+$('mOut').onclick=async()=>{try{await api({action:'logout'})}catch(e){}LS.set({tok:null,mail:null});drawMail()};
+bindInput('mq',s=>{M.stop=s;M.time=null;mRows()});
+function mRows(){const s=M.stop;M.rows=[];if(s==null){$('mPl').innerHTML='<option>停留所を先に選んでください</option>';mTimes();return}
+  for(const g of groups(s)){const by=new Map();for(const [di,k] of g.list){const d=dirOf(di);const key=d.s[k+1]+'>'+(d.ln||'');if(!by.has(key))by.set(key,{g,keys:[],ds:new Set(),nums:new Set()});const r=by.get(key);r.keys.push([di,k]);for(const tr of allT(d))if(tr[1]<=k&&tr[2]>k){r.ds.add(dest(d,tr));r.nums.add(label(d,tr))}}
+    for(const r of by.values())M.rows.push({plat:gname(g),dests:r.keys,txt:`${gname(g)}：${[...r.ds].join('、')} [${[...r.nums].join('][')}]`})}
+  $('mPl').innerHTML=M.rows.map((r,i)=>`<option value="${i}">${esc(r.txt)}</option>`).join('');mTimes()}
+$('mPl').onchange=()=>{M.time=null;mTimes()};
+$('mDays').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;M.day=b.dataset.d;M.time=null;M.wd=new Set(DEFWD[M.day]);mTimes()};
+function mTimes(){[...$('mDays').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===M.day));
+  $('mWd').innerHTML=WDS.map(w=>`<button data-w="${w}" aria-pressed="${M.wd.has(w)}">${w}</button>`).join('');
+  $('mWd').querySelectorAll('button').forEach(b=>b.onclick=()=>{M.wd.has(b.dataset.w)?M.wd.delete(b.dataset.w):M.wd.add(b.dataset.w);b.setAttribute('aria-pressed',M.wd.has(b.dataset.w))});
+  const r=M.rows[+$('mPl').value];if(!r){$('mTimes').innerHTML='';return}
+  const L=[];for(const [di,k] of r.dests){const d=dirOf(di);for(const tr of d.t[M.day])if(tr[1]<=k&&tr[2]>k)L.push({t:at(d,tr,k),lb:label(d,tr),ds:dest(d,tr)})}
+  L.sort((a,b)=>a.t-b.t);M.list=L;
+  $('mTimes').innerHTML=L.length?L.map((x,i)=>`<button data-i="${i}" aria-pressed="${M.time===x.t&&M.sel===i}">${hm(x.t)}<small>[${esc(x.lb)}]</small></button>`).join(''):'<p class="empty" style="padding:6px">この曜日の便はありません</p>';
+  $('mTimes').querySelectorAll('button').forEach(b=>b.onclick=()=>{M.sel=+b.dataset.i;M.time=L[M.sel].t;mTimes()});const sb=$('mTimes').querySelector('[aria-pressed=true]');if(sb)$('mTimes').scrollTop=sb.offsetTop-$('mTimes').offsetTop-40}
+$('mReg').onclick=async()=>{const r=M.rows[+$('mPl').value];const x=M.list&&M.list[M.sel];
+  if(!r||!x||M.time==null){$('mMsg').textContent='停留所・のりば・便を選んでください';return}
+  if(!M.wd.size){$('mMsg').textContent='曜日を選んでください';return}
+  $('mMsg').textContent='登録中…';
+  try{const j=await api({action:'register',stop:N[M.stop],plat:r.plat,dests:r.dests,time:hm(x.t),lead:+$('mLead').value,days:[...M.wd],route:x.lb,dest:x.ds});
+    if(!j.ok){$('mMsg').textContent=j.error||'登録できませんでした';return}
+    $('mMsg').innerHTML='<span class="ok">登録しました</span>';M.time=null;M.sel=null;mTimes();mList()}catch(e){$('mMsg').textContent='通信できませんでした。時間をおいてお試しください。'}};
+async function mList(){try{const j=await api({action:'list'});if(!j.ok)return;
+  $('mList').innerHTML=j.list.length?j.list.map(r=>`<div class="rg"><span><b>${esc(r.stop)} ${esc(r.time)}発</b>${esc(r.plat)} [${esc(r.route)}] ${esc(r.dest)}行<br>${esc(r.lead)}分前 ・ ${esc((r.days||[]).join(''))}</span><button data-id="${esc(r.id)}">キャンセル</button></div>`).join(''):'<p class="empty">登録されたお知らせはありません</p>';
+  $('mList').querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{b.disabled=true;await api({action:'delete',id:b.dataset.id});mList()})}catch(e){$('mList').innerHTML='<p class="empty">読み込めませんでした</p>'}}
+function drawMail(){const s=LS.get();const inn=!!s.tok;$('mAuth').hidden=inn;$('mMain').hidden=!inn;authTab();
+  if(!inn)return;$('mWho').textContent=s.mail||'';
+  if(M.pre){const p=M.pre;M.pre=null;M.stop=p.stop;$('mq').value=N[p.stop];$('mq').dataset.s=p.stop;M.day=p.day;M.wd=new Set(DEFWD[p.day]);mRows();
+    const ri=M.rows.findIndex(r=>r.dests.some(([di,k])=>p.dests.some(([a,b])=>a===di&&b===k)));if(ri>=0)$('mPl').value=ri;mTimes();
+    const ti=M.list.findIndex(x=>x.t===p.time&&x.lb===p.route);if(ti>=0){M.sel=ti;M.time=p.time;mTimes()}}
+  else if(M.stop==null){mRows()}
+  mList()}
+
 // ===== 経路検索（直通と1回乗換）
 bindInput('sf');bindInput('st');
 $('sSw').onclick=()=>{const a=$('sf'),b=$('st');[a.value,b.value]=[b.value,a.value];const x=a.dataset.s,y=b.dataset.s;if(y)a.dataset.s=y;else delete a.dataset.s;if(x)b.dataset.s=x;else delete b.dataset.s};
@@ -479,7 +580,7 @@ function raptor(a,b,day,t0){
       for(let k=k0;k<L;k++){const sid=d.s[k];
         if(trip&&k<=trip[2]){const ta=at(d,trip,k);const bb=Math.min(best.get(sid)??1e9,best.get(b)??1e9);
           if(ta<bb&&sid!==bs){best.set(sid,ta);const c=cur.get(sid);if(!c||ta<c.t){cur.set(sid,{t:ta,d,tr:trip,k1:bk,k2:k,from:bs});nm.add(sid)}}}
-        const pv=prev.get(sid);if(pv&&k<L-1){const ready=pv.t+(r>1?XFER:0);
+        const pv=prev.get(sid);if(pv&&k<L-1&&!noBoard(d,k)){const ready=pv.t+(r>1?XFER:0);
           if(!trip||at(d,trip,k)>=ready||k>trip[2]){let cand=null;
             for(const tr of d.t[day]){if(tr[1]>k||tr[2]<=k)continue;const dp=at(d,tr,k);if(dp<ready)continue;if(!cand||dp<at(d,cand,k))cand=tr;if(dp>ready+180)break}
             if(cand&&(!trip||k>trip[2]||at(d,cand,k)<at(d,trip,k))){trip=cand;bk=k;bs=sid}}}}}
@@ -546,8 +647,8 @@ $('dX').onclick=()=>$('dlg').hidden=true;$('dlg').onclick=e=>{if(e.target===$('d
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').hidden=true});
 
 // ===== 画面の切り替え（#top #approach #dest #board #search #result #routes）
-const V={top:'vTop',approach:'vApproach',timetable:'vApproach',dest:'vDest',board:'vBoard',tt:'vTT',search:'vSearch',result:'vResult',routes:'vRoutes'};
-const NAV={top:'top',approach:'approach',board:'approach',routes:'approach',timetable:'timetable',tt:'timetable',search:'search',result:'search'};
+const V={mail:'vMail',top:'vTop',approach:'vApproach',timetable:'vApproach',dest:'vDest',board:'vBoard',tt:'vTT',search:'vSearch',result:'vResult',routes:'vRoutes'};
+const NAV={mail:'top',top:'top',approach:'approach',board:'approach',routes:'approach',timetable:'timetable',tt:'timetable',search:'search',result:'search'};
 let cur='top';
 function go(v){if(location.hash!=='#'+v)location.hash=v;else show(v)}
 function show(v){if(!V[v])v='top';cur=v;
@@ -557,7 +658,7 @@ function show(v){if(!V[v])v='top';cur=v;
   if(v==='dest'){const nv=A.mode==='tt'?'timetable':'approach';document.querySelectorAll('.nav a[data-v]').forEach(a=>{if(a.dataset.v===nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(v==='routes')R.sc=0;else scrollTo(0,0);render();return}
   document.querySelectorAll('.nav a[data-v]').forEach(a=>{if(a.dataset.v===NAV[v])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='routes')R.sc=0;else scrollTo(0,0);render()}
-function render(){if(!T)return;if(cur==='dest')drawDest();else if(cur==='board')drawBoard();else if(cur==='tt')drawTT();else if(cur==='result')drawResult();else if(cur==='routes')drawRoutes()}
+function render(){if(!T)return;if(cur==='dest')drawDest();else if(cur==='board')drawBoard();else if(cur==='tt')drawTT();else if(cur==='mail')drawMail();else if(cur==='result')drawResult();else if(cur==='routes')drawRoutes()}
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 function tick(){const {m,day}=clock();$('clk').textContent=hm24(Math.floor(m));$('clkd').textContent=DAYN[day]+'ダイヤ';if(cur==='board'||cur==='routes')render()}
 initDT();
