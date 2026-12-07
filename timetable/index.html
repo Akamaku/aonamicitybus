@@ -177,7 +177,7 @@ function groups(sid){
   const ex=deps.filter(([di])=>D.dirs[di].air||D.dirs[di].hw);
   const nm=deps.filter(([di])=>!(D.dirs[di].air||D.dirs[di].hw));
   const exG=new Map();
-  for(const e of ex){const d=D.dirs[e[0]];const k=d.air?'空港連絡バス':d.n==='夜行'?'夜行高速バス':'高速バス';if(!exG.has(k))exG.set(k,[]);exG.get(k).push(e);}
+  for(const e of ex){const d=D.dirs[e[0]];const k=d.air?'空港連絡バス':'高速バス・夜行高速バス';if(!exG.has(k))exG.set(k,[]);exG.get(k).push(e);}
   const exGroups=[...exG.entries()].map(([k,l])=>mk(l,{line:k}));
   if(!nm.length)return exGroups.map((g,i)=>Object.assign(g,{plat:i+1}));
   const major=isMajor(sid)||exGroups.length>0;
