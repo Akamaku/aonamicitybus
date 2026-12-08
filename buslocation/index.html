@@ -430,7 +430,7 @@ function drawDest(){
     const rows=new Map();
     for(const [di,k] of g.list){const d=dirOf(di);if(A.via!=null&&d.s.indexOf(A.via,k+1)<0)continue;
       const trs=allT(d).filter(tr=>tr[1]<=k&&tr[2]>k);if(!trs.length)continue;
-      const key=d.s[k+1]+'>'+(d.ln||'');if(!rows.has(key))rows.set(key,{ds:new Set(),nums:new Set(),keys:[]});const r=rows.get(key);
+      const key=d.s[k+1];if(!rows.has(key))rows.set(key,{ds:new Set(),nums:new Set(),keys:[]});const r=rows.get(key);
       for(const tr of trs){r.ds.add(d.loop&&tr[2]===d.s.length-1?(d.ln||N[d.s[tr[2]]]+'循環'):N[d.s[tr[2]]]);r.nums.add(label(d,tr))}
       r.keys.push(di+':'+k)}
     if(!rows.size)continue;
@@ -522,7 +522,7 @@ $('mAuthGo').onclick=async()=>{const email=$('mE').value.trim(),pass=$('mP').val
 $('mOut').onclick=async()=>{try{await api({action:'logout'})}catch(e){}LS.set({tok:null,mail:null});drawMail()};
 bindInput('mq',s=>{M.stop=s;M.time=null;mRows()});
 function mRows(){const s=M.stop;M.rows=[];if(s==null){$('mPl').innerHTML='<option>停留所を先に選んでください</option>';mTimes();return}
-  for(const g of groups(s)){const by=new Map();for(const [di,k] of g.list){const d=dirOf(di);const key=d.s[k+1]+'>'+(d.ln||'');if(!by.has(key))by.set(key,{g,keys:[],ds:new Set(),nums:new Set()});const r=by.get(key);r.keys.push([di,k]);for(const tr of allT(d))if(tr[1]<=k&&tr[2]>k){r.ds.add(dest(d,tr));r.nums.add(label(d,tr))}}
+  for(const g of groups(s)){const by=new Map();for(const [di,k] of g.list){const d=dirOf(di);const key=d.s[k+1];if(!by.has(key))by.set(key,{g,keys:[],ds:new Set(),nums:new Set()});const r=by.get(key);r.keys.push([di,k]);for(const tr of allT(d))if(tr[1]<=k&&tr[2]>k){r.ds.add(dest(d,tr));r.nums.add(label(d,tr))}}
     for(const r of by.values())M.rows.push({plat:gname(g),dests:r.keys,txt:`${gname(g)}：${[...r.ds].join('、')} [${[...r.nums].join('][')}]`})}
   $('mPl').innerHTML=M.rows.map((r,i)=>`<option value="${i}">${esc(r.txt)}</option>`).join('');mTimes()}
 $('mPl').onchange=()=>{M.time=null;mTimes()};
