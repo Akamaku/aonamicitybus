@@ -20,6 +20,7 @@ button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--bl);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>[style*="#ffe500" i]{color:#111!important}</style>
 </head>
 <body>
 <style>
@@ -396,7 +397,7 @@ function bindInput(id,cb){const inp=$(id),box=$(id+'s');inp.addEventListener('in
 document.addEventListener('click',e=>{if(!e.target.closest('.fld'))document.querySelectorAll('.sug').forEach(b=>b.hidden=true)});
 
 // ===== のりば分け（時刻表ページと同じ考え方）
-const SPECIAL={'茶志内駅':{area:'chashinai',plats:[{no:1,routes:['8']},{no:2,routes:['2','3','6']},{no:3,routes:['4','7']},{no:4,routes:['5','5A']},{no:5,routes:['1']}]}};
+const SPECIAL={'茶志内駅':{area:'chashinai',plats:[{no:1,routes:['8']},{no:2,routes:['2','3','6']},{no:3,routes:['4','7']},{no:4,routes:['5','5A']},{no:5,routes:['1','コ1','コ1A']}]}};
 function isMajor(sid){if(/駅|ターミナル/.test(N[sid]))return true;return byStop.get(sid).some(([di,k])=>k===0||k===dirOf(di).s.length-1)}
 function groups(sid){
   let deps=byStop.get(sid).filter(([di,k])=>k<dirOf(di).s.length-1&&!noBoard(dirOf(di),k));if(!deps.length)return [];

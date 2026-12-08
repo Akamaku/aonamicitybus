@@ -18,6 +18,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "ZMG","Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;font-weight:700;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>[style*="#ffe500" i]{color:#111!important}</style>
 </head>
 <body>
 <style>
@@ -152,7 +153,7 @@ const SPECIAL={'茶志内駅':{area:'chashinai',plats:[
   {no:2,routes:['2','3','6'],note:''},
   {no:3,routes:['4','7'],note:''},
   {no:4,routes:['5','5A'],note:'緑ヶ丘駅・船渡西団地・船渡教育大学'},
-  {no:5,routes:['1'],note:'コミュニティバス・船渡川駅前・須坂・神田車庫'}]}};
+  {no:5,routes:['1','コ1','コ1A'],note:'コミュニティバス・船渡川駅前・須坂・神田車庫'}]}};
 const destOf=d=>d.ln||(D.names[d.s[d.s.length-1]]+(d.loop?'（循環）':''));
 function isMajor(sid){
   const n=D.names[sid];
