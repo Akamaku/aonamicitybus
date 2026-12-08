@@ -488,7 +488,7 @@ function drawTT(){
   $('tPlat').textContent=A.plat;
   const all=[];
   for(const dd of ['wd','sa','ho'])for(const [di,k] of A.dests){const d=dirOf(di);const kv=A.via!=null?d.s.indexOf(A.via,k+1):-1;
-    for(const tr of d.t[dd]){if(k<tr[1]||k>=tr[2])continue;if(kv>=0&&kv>tr[2])continue;all.push({dd,d,tr,t:at(d,tr,k),lb:label(d,tr),ds:dest(d,tr)})}}
+    for(const tr of d.t[dd]){if(k<tr[1]||k>=tr[2])continue;if(kv>=0&&kv>tr[2])continue;all.push({dd,d,tr,k,t:at(d,tr,k),lb:label(d,tr),ds:dest(d,tr)})}}
   const nums=[...new Set(all.map(x=>x.lb))].sort((a,b)=>(parseInt(a)||99)-(parseInt(b)||99)||a.localeCompare(b));
   if(A.troute&&!nums.includes(A.troute))A.troute='';
   $('tChips').innerHTML=nums.length>1?`<button class="chip" data-r="" aria-pressed="${!A.troute}">すべての系統</button>`+nums.map(n=>`<button class="chip" data-r="${esc(n)}" aria-pressed="${A.troute===n}">[${esc(n)}]</button>`).join(''):'';
@@ -504,7 +504,8 @@ function drawTT(){
   $('tInfo').innerHTML=`<b>系統：</b>${routesTxt}<br><b>行先：</b>${esc(dsTxt)}行`;
   const byH=new Map();for(const x of L){const h=Math.floor(x.t/60);if(!byH.has(h))byH.set(h,[]);byH.get(h).push(x)}
   const hs=[...byH.keys()];
-  $('tBody').innerHTML=hs.length?hs.map(h=>`<div class="hr"><div class="h">${h}</div><div class="ms">${byH.get(h).map(x=>`<span title="${esc(x.lb+' '+x.ds+'行')}"><i>${esc(MK.get(x.lb+'|'+x.ds)||'')}</i>${String(x.t%60).padStart(2,'0')}</span>`).join('')}</div></div>`).join(''):'<p class="empty">この曜日の便はありません。</p>';
+  $('tBody').innerHTML=hs.length?hs.map(h=>`<div class="hr"><div class="h">${h}</div><div class="ms">${byH.get(h).map(x=>`<span role="button" tabindex="0" data-j="${L.indexOf(x)}" title="${esc(x.lb+' '+x.ds+'行')}"><i>${esc(MK.get(x.lb+'|'+x.ds)||'')}</i>${String(x.t%60).padStart(2,'0')}</span>`).join('')}</div></div>`).join(''):'<p class="empty">この曜日の便はありません。</p>';
+  $('tBody').querySelectorAll('[data-j]').forEach(b=>{const go_=()=>{const x=L[+b.dataset.j];detail(x.d,x.tr,x.k,day)};b.onclick=go_;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go_()}}});
   $('tLeg').innerHTML='<h3>【凡例】</h3>'+keys.map(k=>{const [lb,ds]=k.split('|');return `<p>${MK.get(k)?esc(MK.get(k))+'＝':'無印＝'}${esc(ds)}行 [${esc(lb)}]</p>`}).join('')+'<h3>【備考】</h3><p>深夜バスは24時台・25時台に表示しています。</p>';
 }
 
@@ -640,9 +641,10 @@ function drawRoutes(){
   $('dg').innerHTML=h;$('dg').querySelectorAll('.mk').forEach(b=>b.onclick=()=>detail(d,buses[+b.dataset.j].tr));
   $('lg').textContent=buses.length?`いま ${buses.length} 台が走っています（${DAYN[day]}ダイヤ）。マークを押すと便の時刻が出ます。`:`いまこの方面を走っているバスはありません（${DAYN[day]}ダイヤ）。`;
   if(R.hl!=null&&!R.sc){R.sc=1;const e=$('dg').querySelector('.me');if(e)e.scrollIntoView({block:'center'})}}
-function detail(d,tr){const {m:now,day}=clock(),st=state(d,tr,now),c=car(d,tr,day),lb=label(d,tr),nx=st.run?Math.ceil(st.pos-1e-6):-1;
+function detail(d,tr,k0,dayFix){const {m:now}=clock(),day=dayFix||clock().day,st=state(d,tr,now),c=car(d,tr,day),lb=label(d,tr),nx=st.run?Math.ceil(st.pos-1e-6):-1;
   let h=`<h3 id="dT">${badge(d,lb)}${esc(dest(d,tr))} 行</h3><p class="meta">${esc(AREA[d.a])}地区 ・ ${DAYN[day]}ダイヤ${c?` ・ ${esc(c[0])}号車（${esc(c[1])}）`:''}<br>${st.run?'運行中（定時運行）':st.wait?'まだ発車していません':'運行を終えました'}</p><ol class="tl">`;
-  for(let k=tr[1];k<=tr[2];k++){const cls=st.done||(st.run&&k<nx)?'ps':k===nx?'nx':'';h+=`<li class="${cls}">${k===nx?'▶ ':''}${esc(N[d.s[k]])}<b>${hm(at(d,tr,k))}${k===tr[2]?' 着':''}</b></li>`}
+  const kS=k0!=null?k0:tr[1];if(k0!=null)h=h.replace(/<br>[^<]*<\/p>/,'<br>'+esc(N[d.s[k0]])+'を出たあとの時刻です</p>');
+  for(let k=kS;k<=tr[2];k++){const cls=k0!=null?(k===k0?'nx':''):(st.done||(st.run&&k<nx)?'ps':k===nx?'nx':'');h+=`<li class="${cls}">${k===nx?'▶ ':''}${esc(N[d.s[k]])}<b>${hm(at(d,tr,k))}${k===tr[2]?' 着':''}</b></li>`}
   $('dB').innerHTML=h+'</ol>';$('dlg').hidden=false;$('dX').focus()}
 $('dX').onclick=()=>$('dlg').hidden=true;$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').hidden=true});
