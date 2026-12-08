@@ -9,9 +9,9 @@
 /* VOICE: 停留所でスマホを見る人のための案内。早く、迷わず
    IDEA: 時刻表・接近情報・経路検索をまとめた、バス会社の「バスナビ」
    PICTURE: 大きなメニュー札と、色帯で「あと何分」を示す接近一覧、縦の運行状況図
-   COLOUR and TYPE: サイトのオレンジ #F26F21、走行中は青帯、発車前は黄帯。Noto Sans JP
+   COLOUR and TYPE: ロゴの2色（オレンジ #FF6600・空色 #5BB5E0）。走行中は空色の帯、発車前は黄帯。Noto Sans JP
    LAYOUT: 560px幅の1列。上にオレンジの帯とメニュー */
-:root{color-scheme:light dark;--bg:light-dark(#f5f4f0,#141311);--card:light-dark(#fff,#201f1c);--ink:light-dark(#1a1a1a,#ecebe7);--mut:light-dark(#77736b,#a6a29a);--line:light-dark(#e8e6e0,#34322e);--or:#F26F21;--or2:light-dark(#fde3cf,#4a2a14);--orsoft:light-dark(#fff4ea,#2c1d12);--bl:#3d9ad6;--yl:#ffe34d}
+:root{color-scheme:light dark;--bg:light-dark(#f5f4f0,#141311);--card:light-dark(#fff,#201f1c);--ink:light-dark(#1a1a1a,#ecebe7);--mut:light-dark(#77736b,#a6a29a);--line:light-dark(#e8e6e0,#34322e);--or:#FF6600;--or2:light-dark(#dcf0fa,#16364a);--orsoft:light-dark(#fff3ea,#2c1a0e);--bl:#5BB5E0;--blk:light-dark(#2580ae,#7cc6ea);--ort:light-dark(#c94f00,#ff8a3d);--yl:#ffe34d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;overflow-x:clip}
@@ -32,7 +32,7 @@ button,input,select{font:inherit;color:inherit}
 .top .clk{text-align:right;font-variant-numeric:tabular-nums}
 .top .clk b{font-size:20px;line-height:1}
 .top .clk small{display:block;font-size:10px;color:var(--mut)}
-.nav{background:var(--or)}
+.nav{background:var(--or);border-bottom:4px solid var(--bl)}
 .nav .in{max-width:560px;margin:0 auto;display:flex}
 .nav a{flex:1;color:#fff;text-decoration:none;text-align:center;padding:11px 4px;font-size:14px;font-weight:700;border-right:1px solid #ffffff55}
 .nav a:last-child{border-right:0}
@@ -41,7 +41,7 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 .sub{font-size:13px;color:var(--mut);margin:0 0 12px}
 </style>
 <header class="top"><div class="in">
-  <a class="brand" href="#top" aria-label="バスナビ トップ"><svg width="40" height="30" viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="3" width="34" height="21" rx="5" fill="#F26F21"/><rect x="6" y="7" width="26" height="8" rx="2" fill="#fff"/><circle cx="10" cy="25" r="3.2" fill="#333"/><circle cx="28" cy="25" r="3.2" fill="#333"/><rect x="2" y="17" width="34" height="2" fill="#2a6fbf"/></svg>
+  <a class="brand" href="#top" aria-label="バスナビ トップ"><img src="data:image/png;base64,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" width="62" height="32" alt="" style="height:32px;width:auto">
     <span><b>バスナビ</b><small>青波シティバス</small></span></a>
   <span class="sp"></span>
   <div class="clk"><b id="clk">--:--</b><small id="clkd">読み込み中</small></div>
@@ -51,11 +51,11 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 <main class="wrap">
 <style>
 .menu{display:grid;gap:12px;margin-top:18px}
-.mc{display:grid;grid-template-columns:96px 1fr;border:2px solid #f3c79f;border-radius:12px;overflow:hidden;background:var(--orsoft);text-decoration:none;color:inherit;min-height:112px}
+.mc{display:grid;grid-template-columns:96px 1fr;border:2px solid var(--bl);border-radius:12px;overflow:hidden;background:var(--orsoft);text-decoration:none;color:inherit;min-height:112px}
 .mc:hover{border-color:var(--or)}
-.mc .ic{background:var(--card);display:grid;place-items:center}
+.mc .ic{background:var(--card);border-right:2px solid var(--bl);display:grid;place-items:center}
 .mc .tx{display:grid;grid-template-rows:auto 1fr}
-.mc .tx b{background:var(--card);color:#c2510f;font-size:18px;font-weight:900;padding:10px 14px}
+.mc .tx b{background:var(--card);color:var(--ort);font-size:18px;font-weight:900;padding:10px 14px}
 .mc .tx span{padding:8px 14px;font-weight:700;font-size:14px;line-height:1.45}
 .sm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .sm a{display:grid;justify-items:center;gap:4px;padding:14px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;color:inherit;font-weight:700;font-size:14px;text-align:center}
@@ -66,11 +66,11 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 </style>
 <section id="vTop">
   <div class="menu">
-    <a class="mc" href="#timetable"><span class="ic"><svg width="58" height="50" viewBox="0 0 58 50" aria-hidden="true"><rect x="3" y="4" width="40" height="38" rx="3" fill="#F26F21"/><g fill="#fff"><rect x="9" y="11" width="28" height="3"/><rect x="9" y="18" width="22" height="3"/><rect x="9" y="25" width="16" height="3"/></g><circle cx="44" cy="36" r="12" fill="#F26F21" stroke="#fff" stroke-width="3"/><path d="M44 29v7l4 3" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></span>
+    <a class="mc" href="#timetable"><span class="ic"><svg width="58" height="50" viewBox="0 0 58 50" aria-hidden="true"><rect x="3" y="4" width="40" height="38" rx="3" fill="#FF6600"/><g fill="#fff"><rect x="9" y="11" width="28" height="3"/><rect x="9" y="18" width="22" height="3"/><rect x="9" y="25" width="16" height="3"/></g><circle cx="44" cy="36" r="12" fill="#FF6600" stroke="#fff" stroke-width="3"/><path d="M44 29v7l4 3" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>時刻表・のりばを調べる</b><span>停留所の時刻表と<br>のりばをご案内します</span></span></a>
-    <a class="mc" href="#approach"><span class="ic"><svg width="58" height="54" viewBox="0 0 58 54" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="#F26F21"/><rect x="7" y="15" width="4" height="34" fill="#F26F21"/><rect x="3" y="48" width="12" height="3" rx="1" fill="#F26F21"/><rect x="20" y="10" width="34" height="34" rx="6" fill="#F26F21"/><rect x="24" y="15" width="26" height="13" rx="2" fill="#fff"/><circle cx="27" cy="37" r="2.5" fill="#fff"/><circle cx="47" cy="37" r="2.5" fill="#fff"/><rect x="23" y="44" width="6" height="5" fill="#F26F21"/><rect x="45" y="44" width="6" height="5" fill="#F26F21"/></svg></span>
+    <a class="mc" href="#approach"><span class="ic"><svg width="58" height="54" viewBox="0 0 58 54" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="#FF6600"/><rect x="7" y="15" width="4" height="34" fill="#FF6600"/><rect x="3" y="48" width="12" height="3" rx="1" fill="#FF6600"/><rect x="20" y="10" width="34" height="34" rx="6" fill="#FF6600"/><rect x="24" y="15" width="26" height="13" rx="2" fill="#fff"/><circle cx="27" cy="37" r="2.5" fill="#fff"/><circle cx="47" cy="37" r="2.5" fill="#fff"/><rect x="23" y="44" width="6" height="5" fill="#FF6600"/><rect x="45" y="44" width="6" height="5" fill="#FF6600"/></svg></span>
       <span class="tx"><b>バスの接近情報を調べる</b><span>停留所に来るバスの<br>運行状況を表示します</span></span></a>
-    <a class="mc" href="#search"><span class="ic"><svg width="54" height="50" viewBox="0 0 54 50" aria-hidden="true"><rect x="2" y="2" width="50" height="46" rx="3" fill="#F26F21"/><g stroke="#fff" stroke-width="2.5" fill="none"><path d="M10 12 27 25 44 12M10 38 27 25 44 38M27 8v34M8 25h38"/></g><g fill="#fff"><circle cx="10" cy="12" r="3.5"/><circle cx="44" cy="12" r="3.5"/><circle cx="10" cy="38" r="3.5"/><circle cx="44" cy="38" r="3.5"/><circle cx="27" cy="25" r="4.5"/></g></svg></span>
+    <a class="mc" href="#search"><span class="ic"><svg width="54" height="50" viewBox="0 0 54 50" aria-hidden="true"><rect x="2" y="2" width="50" height="46" rx="3" fill="#FF6600"/><g stroke="#fff" stroke-width="2.5" fill="none"><path d="M10 12 27 25 44 12M10 38 27 25 44 38M27 8v34M8 25h38"/></g><g fill="#fff"><circle cx="10" cy="12" r="3.5"/><circle cx="44" cy="12" r="3.5"/><circle cx="10" cy="38" r="3.5"/><circle cx="44" cy="38" r="3.5"/><circle cx="27" cy="25" r="4.5"/></g></svg></span>
       <span class="tx"><b>乗るバスを調べる</b><span>出発・到着の停留所と日時から<br>乗るバスをご案内します</span></span></a>
   </div>
   <div class="sm">
@@ -109,7 +109,7 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 <style>
 .pg{margin-top:14px}
 .ph{display:flex;align-items:center;justify-content:space-between;background:var(--or2);border-radius:8px;padding:12px 14px;font-weight:900;cursor:pointer;width:100%;border:0;text-align:left;min-height:48px}
-.ph::after{content:"▼";color:var(--or);font-size:14px}
+.ph::after{content:"▼";color:var(--blk);font-size:14px}
 .ph[aria-expanded=false]::after{content:"▶"}
 .dr{display:flex;align-items:center;gap:8px;width:100%;padding:14px 10px;border:0;border-bottom:1.5px dotted var(--line);background:none;text-align:left;cursor:pointer;font-size:16px;line-height:1.4}
 .dr::after{content:"›";margin-left:auto;color:var(--or);font-size:24px;line-height:1}
@@ -135,7 +135,7 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 .bh .at{text-align:right;font-size:12px;color:var(--mut)}
 .kv{display:grid;grid-template-columns:5em 1fr;gap:2px 8px;font-size:14px;margin:12px 0}
 .kv b{font-weight:700}
-.pbox{border:1.5px solid #e0b37f;background:var(--orsoft);border-radius:8px;padding:10px;text-align:center;font-weight:700;margin-bottom:10px}
+.pbox{border:1.5px solid var(--bl);background:var(--orsoft);border-radius:8px;padding:10px;text-align:center;font-weight:700;margin-bottom:10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
 .chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;min-height:36px;cursor:pointer;font-size:13px;font-weight:700}
 .chip[aria-pressed=true]{border-color:var(--or);background:var(--or);color:#fff}
@@ -147,9 +147,9 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 .ap .h .n{font-weight:900;font-size:18px;width:1.4em;text-align:center}
 .ap .h b{font-size:18px;font-variant-numeric:tabular-nums}
 .ap .h .tag{margin-left:auto;font-size:13px;font-weight:700;color:#fff;border-radius:99px;padding:2px 12px}
-.tag.on{background:var(--bl)}.tag.off{background:#8f8b84}
+.tag.on{background:var(--blk)}.tag.off{background:#8f8b84}
 .ap .bar{margin-top:8px;text-align:center;font-weight:900;font-size:17px;padding:6px}
-.bar.on{background:var(--bl);color:#fff}.bar.off{background:var(--yl);color:#1a1a1a}.bar.now{background:#e53935;color:#fff;animation:bl 1.2s infinite}
+.bar.on{background:var(--bl);color:#0b2a3a}.bar.off{background:var(--yl);color:#1a1a1a}.bar.now{background:#e53935;color:#fff;animation:bl 1.2s infinite}
 @keyframes bl{50%{opacity:.6}}
 .ap .ex{margin-top:6px;border:2px solid light-dark(#333,#aaa);background:var(--card);text-align:center;font-weight:700;padding:3px;font-variant-numeric:tabular-nums}
 .ap dl{display:grid;grid-template-columns:4em 1fr;gap:4px 6px;margin:8px 2px 0;font-size:14px;align-items:center}
@@ -157,7 +157,7 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 .no{display:inline-grid;place-items:center;min-width:40px;height:26px;padding:0 6px;border-radius:6px;color:#fff;font-weight:900;font-style:italic;font-size:14px;vertical-align:middle}
 .no.t{font-style:normal;font-size:11px}
 .ap .pos{font-size:12px;color:var(--mut);margin-top:6px}
-.lk{border:0;background:none;color:#c2510f;font-weight:700;cursor:pointer;padding:6px 0;min-height:36px;text-decoration:underline;text-underline-offset:3px}
+.lk{border:0;background:none;color:var(--ort);font-weight:700;cursor:pointer;padding:6px 0;min-height:36px;text-decoration:underline;text-underline-offset:3px}
 </style>
 <section id="vBoard" hidden>
   <div class="bh"><h2 id="bTitle"></h2><div class="at" id="bAt"></div></div>
@@ -180,7 +180,7 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 .hr{display:grid;grid-template-columns:3em 1fr;border-bottom:1px solid var(--line);background:var(--card)}
 .hr .h{background:light-dark(#ececea,#2b2a27);font-weight:900;font-size:18px;display:grid;place-items:center}
 .hr .ms{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;align-items:flex-end;min-height:48px}
-.hr .ms span{display:grid;justify-items:center;font-size:17px;color:#2f6fb3;font-variant-numeric:tabular-nums;line-height:1.1;cursor:pointer;background:none;border:0;padding:0}
+.hr .ms span{display:grid;justify-items:center;font-size:17px;color:var(--blk);font-variant-numeric:tabular-nums;line-height:1.1;cursor:pointer;background:none;border:0;padding:0}
 .hr .ms span i{font-style:normal;font-size:10px;color:var(--ink);font-weight:700;min-height:12px}
 .leg2{margin-top:14px;font-size:13px}
 .leg2 h3{font-size:15px;margin:0 0 4px;background:light-dark(#ececea,#2b2a27);padding:6px 10px}
@@ -210,7 +210,7 @@ h2.ttl{font-size:21px;margin:20px 0 4px;padding-bottom:8px;border-bottom:2px sol
 .rq b{font-weight:700}
 .nb{display:flex;justify-content:center;gap:8px;margin:12px 0;flex-wrap:wrap}
 .nb button{border:1.5px solid var(--or);background:var(--card);color:var(--or);border-radius:8px;padding:6px 12px;min-height:42px;font-weight:700;cursor:pointer}
-.jr{border-bottom:2px solid #f3c79f;padding:14px 4px}
+.jr{border-bottom:2px solid var(--bl);padding:14px 4px}
 .jr .s{display:grid;grid-template-columns:2em 1fr auto;gap:2px 10px;align-items:center;cursor:pointer;width:100%;border:0;background:none;text-align:left;padding:0}
 .jr .s .i{font-weight:900;font-size:17px;grid-row:span 2}
 .jr .s .t{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.3}
