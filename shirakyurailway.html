@@ -260,6 +260,7 @@
   .jleg .info{padding:6px 10px;margin:2px 0;background:#f6f8fc;border-radius:8px;cursor:pointer}
   .jleg .info b{font-size:14px}
   .jleg .info .mk{margin-right:4px}
+  .bmk{display:inline-block;min-width:22px;padding:0 5px;border-radius:4px;font-weight:700;font-size:12px;line-height:18px;text-align:center}
   .jxfer{grid-column:1/4;font-size:12px;color:#666;padding:2px 0 2px 76px}
   .rtmsg{color:#a00;padding:10px;font-size:14px}
 </style>
@@ -794,7 +795,14 @@ function isHolidayDia(d){
   if(m===8&&day>=13&&day<=16) return true;
   return isJPHoliday(d);
 }
-function pickDia(dias){ const hol=isHolidayDia(opDate()); const i=dias.findIndex(d=>hol?d.holiday:!d.holiday); return i>=0?i:0; }
+function diaIndexFor(dias, date){
+  const hol=isHolidayDia(date);
+  if(hol&&dias.some(x=>x.sat)){ const m=date.getMonth()+1, day=date.getDate();
+    const sat=date.getDay()===6&&!isJPHoliday(date)&&!((m===12&&day>=29)||(m===1&&day<=3));   // バスの土曜ダイヤ（祝日・年末年始は日祝ダイヤ）
+    const j=dias.findIndex(x=>x.holiday&&!!x.sat===sat); if(j>=0) return j; }
+  const i=dias.findIndex(d=>hol?d.holiday:!d.holiday); return i>=0?i:0;
+}
+function pickDia(dias){ return diaIndexFor(dias, opDate()); }
 /* ========== 遅延情報 ========== */
 // admin.html で編集した遅れを読み込む。Google Apps Script のウェブアプリURLを入れると有効になる（空なら遅延表示なし）
 const DELAY_API = (window.DELAY_API||'').trim();   // delay-config.js で設定
@@ -1457,7 +1465,7 @@ $('menu').onclick=e=>{ if(e.target===$('menu')) $('menu').classList.remove('show
 
 /* ========== 走行位置：路線選択 ========== */
 function renderPosSel(){
-  $('posRouteList').innerHTML=ROUTES.map((r,i)=>`<li><a class="wd" data-i="${i}">${esc(routeName(i))}</a></li>`).join('');
+  $('posRouteList').innerHTML=ROUTES.map((r,i)=>r.bus?'':`<li><a class="wd" data-i="${i}">${esc(routeName(i))}</a></li>`).join('');
   $('posRouteList').querySelectorAll('a').forEach(a=>a.onclick=()=>{ setRoute(+a.dataset.i); go('pos'); });
 }
 
@@ -1567,7 +1575,7 @@ $('refreshBtn').onclick=refresh;
 /* ---- 駅クリック：同じ駅がある別路線へ ---- */
 function otherRoutesWithStation(name){
   const names=[name,...walkTargets(name).map(w=>w.name)];
-  return ROUTES.map((r,i)=>i).filter(i=>i!==curRoute && routeData(i).stations.some(st=>names.includes(st.name)));
+  return ROUTES.map((r,i)=>i).filter(i=>i!==curRoute && !ROUTES[i].bus && routeData(i).stations.some(st=>names.includes(st.name)));
 }
 function openXfer(name, idx){
   const list=otherRoutesWithStation(name);
@@ -1618,8 +1626,8 @@ function renderOps(){
   const t=nowSec(); $('opsNow').textContent=`${dateStr()} ${fmt(t)} 現在`;
   const body=$('opsBody');
   if(opsState.dia==null){
-    body.innerHTML=ROUTES.map((r,ri)=>{ const d=routeData(ri);
-      return `<h2>${esc(d.rosenName)}</h2><ul>${d.dias.map((x,i)=>`<li><a class="${x.holiday?'hd':'wd'}" data-r="${ri}" data-d="${i}">${esc(d.rosenName)} ${x.holiday?'休日':'平日'}</a></li>`).join('')}</ul>`; }).join('<div style="height:18px"></div>');
+    body.innerHTML=ROUTES.map((r,ri)=>{ if(r.bus) return null; const d=routeData(ri);
+      return `<h2>${esc(d.rosenName)}</h2><ul>${d.dias.map((x,i)=>`<li><a class="${x.holiday?'hd':'wd'}" data-r="${ri}" data-d="${i}">${esc(d.rosenName)} ${x.holiday?'休日':'平日'}</a></li>`).join('')}</ul>`; }).filter(Boolean).join('<div style="height:18px"></div>');
     body.querySelectorAll('a').forEach(a=>a.onclick=()=>{ setRoute(+a.dataset.r); go('ops',{dia:+a.dataset.d,op:null}); });
     return;
   }
@@ -1659,7 +1667,7 @@ $('ttUp').onclick=()=>{ ttState.down=false; renderTT(); };
 $('ttDn').onclick=()=>{ ttState.down=true; renderTT(); };
 $('ttHour').onchange=()=>{ ttState.hour=$('ttHour').value; renderTT(); };
 function refreshTTRoute(){
-  $('ttRoute').innerHTML=ROUTES.map((r,i)=>`<option value="${i}">${esc(routeName(i))}</option>`).join(''); $('ttRoute').value=curRoute;
+  $('ttRoute').innerHTML=routeOptions(); $('ttRoute').value=curRoute;
   $('ttDia').innerHTML=data.dias.map((d,i)=>`<option value="${i}">${esc(d.name)}</option>`).join('');
   if(ttState.dia>=data.dias.length) ttState.dia=pickDia(data.dias);
   $('ttDia').value=ttState.dia;
@@ -1680,9 +1688,11 @@ function renderTT(){
   if(ttState.hour!=='') trains=trains.filter(x=>Math.floor(x.first.dep/3600)===+ttState.hour);
   const order=data.stations.map((_,i)=>i); if(!down) order.reverse();
   let h=`<table class="tt"><thead>
+    ${data.bus? `<tr><th class="stn">系統</th>${trains.map(x=>`<th>${busMark(x)}</th>`).join('')}</tr>
+    <tr><th class="stn">行先</th>${trains.map(x=>`<th style="font-size:11px">${esc(data.stations[x.destIdx].name)}</th>`).join('')}</tr></thead><tbody>` : `
     <tr><th class="stn">運用番号</th>${trains.map(x=>`<th>${esc(x.opNo)}</th>`).join('')}</tr>
     <tr><th class="stn">列車種別</th>${trains.map(x=>`<th>${esc(x.type.name)}</th>`).join('')}</tr>
-    <tr><th class="stn">両数</th>${trains.map(x=>`<th>${x.segs&&x.segs.length>1? `<span style="font-size:11px">${esc(carsLabel(x))}</span>` : `<span class="cars">${x.cars}</span>`}</th>`).join('')}</tr></thead><tbody>`;
+    <tr><th class="stn">両数</th>${trains.map(x=>`<th>${x.segs&&x.segs.length>1? `<span style="font-size:11px">${esc(carsLabel(x))}</span>` : `<span class="cars">${x.cars}</span>`}</th>`).join('')}</tr></thead><tbody>`}`;
   for(const i of order){
     const st=data.stations[i];
     h+=`<tr><td class="stn" data-i="${i}">${esc(st.name)}</td>`;
@@ -1720,12 +1730,12 @@ function renderSTT(){
   if(ttState.st>=data.stations.length||noStopAt(data.rosenName,data.stations[ttState.st].name)) ttState.st=data.stations.findIndex(z=>!noStopAt(data.rosenName,z.name));
   const si=ttState.st, st=data.stations[si];
   $('sttUp').classList.toggle('on',!down); $('sttDn').classList.toggle('on',down);
-  $('sttRoute').innerHTML=ROUTES.map((r,i)=>`<option value="${i}">${esc(routeName(i))}</option>`).join(''); $('sttRoute').value=curRoute;
+  $('sttRoute').innerHTML=routeOptions(); $('sttRoute').value=curRoute;
   if(ttState.dia>=data.dias.length) ttState.dia=pickDia(data.dias);
   $('sttDia').innerHTML=data.dias.map((d,i)=>`<option value="${i}">${esc(d.name)}</option>`).join(''); $('sttDia').value=ttState.dia;
   $('sttSt').innerHTML=data.stations.map((x,i)=>noStopAt(data.rosenName,x.name)?'':`<option value="${i}">${esc(x.name)}</option>`).join(''); $('sttSt').value=si;
   const far=data.stations[down? data.stations.length-1 : 0].name;
-  $('sttTitle').textContent=`${st.name}駅発 → ${far} 方面`;
+  $('sttTitle').textContent=data.bus? `${st.name} 発 → ${far} 方面` : `${st.name}駅発 → ${far} 方面`;
   $('sttSub').textContent=`${data.rosenName}　${dia.name}`;
   const deps=[];
   for(const x of dia.trains){
@@ -1760,12 +1770,12 @@ function renderSTT(){
       const trk=trackName(d.s), first=(d.s===d.x.first);
       h+=`<div class="kd ${col?'':'plain'}" style="${col?`background:${col}`:''}" data-k="${dia.trains.indexOf(d.x)}" title="${esc(d.x.type.name)} ${esc(d.x.trainNo)}">
         <span class="dst">${esc(dest)}</span><span class="m">${mm}</span>
-        <span class="bot"><span class="trk"><b>${esc(trk)}</b>${first?'始':''}</span><span class="cars">${carsAt(d.x,si)}</span></span></div>`;
+        <span class="bot"><span class="trk"><b>${esc(trk)}</b>${first?'始':''}</span><span class="cars">${data.bus? esc(d.x.mark) : carsAt(d.x,si)}</span></span></div>`;
     }
     h+=`</div></div>`;
   }
   const used=[...new Set(deps.map(d=>d.x.type.name))];
-  h+=`<div class="klegend">${used.map(n=>{const c=kttColor(n, deps.find(d=>d.x.type.name===n).x);return `<span class="kd ${c?'':'plain'}" style="${c?`background:${c}`:''}"></span>${esc(n)}`;}).join('')}<br>枠の上＝行先、左下＝発車番線（「始」は当駅始発）、右下＝両数</div>`;
+  h+=`<div class="klegend">${used.map(n=>{const c=kttColor(n, deps.find(d=>d.x.type.name===n).x);return `<span class="kd ${c?'':'plain'}" style="${c?`background:${c}`:''}"></span>${esc(n)}`;}).join('')}<br>${data.bus?'枠の上＝行先、左下の「始」は当停留所始発、右下＝系統':'枠の上＝行先、左下＝発車番線（「始」は当駅始発）、右下＝両数'}</div>`;
   $('sttBody').innerHTML=h;
   $('sttBody').querySelectorAll('.kd[data-k]').forEach(el=>el.onclick=()=>openTrainInfo(dia.trains[+el.dataset.k]));
 }
@@ -1782,7 +1792,7 @@ function openTrainInfo(tr){
   $('modal').innerHTML=`<div class="mh"><span>${esc(tr.type.name)} ${esc(dest)}行</span><button id="mclose" aria-label="閉じる">×</button></div>
     <div class="mb">
       <div class="l1"><span class="num">${esc(tr.trainNo)}</span> <span class="typ">[${esc(tr.type.name)}]</span> ${esc(dest)}</div>
-      <div class="l2">${carsLabel(tr)}両編成　<span style="color:#666;font-size:14px">運用 ${esc(tr.opNo)}</span></div>
+      <div class="l2">${tr.bus? `系統 ${busMark(tr)}${tr.opNo?`　<span style="color:#666;font-size:14px">運用 ${esc(tr.opNo)}</span>`:''}` : `${carsLabel(tr)}両編成　<span style="color:#666;font-size:14px">運用 ${esc(tr.opNo)}</span>`}</div>
       ${consistHtml(tr, data.stations)}
       <table><thead><tr><th>駅</th><th style="text-align:right">着</th><th style="text-align:right">発</th><th>番線</th><th style="text-align:right">運賃</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="bikou">運賃は ${esc(data.stations[ttState.st].name)} からの金額</p>
@@ -1802,7 +1812,7 @@ let ALL_STATIONS=null;   // [{name, lines:[路線名,...]}]
 function allStations(){
   if(ALL_STATIONS) return ALL_STATIONS;
   const map=new Map();
-  ROUTES.forEach((r,i)=>{ const d=routeData(i); for(const st of d.stations){ if(!map.has(st.name)) map.set(st.name,{name:st.name,lines:[]}); map.get(st.name).lines.push(d.rosenName); } });
+  ROUTES.forEach((r,i)=>{ const d=routeData(i); for(const st of d.stations){ if(!map.has(st.name)) map.set(st.name,{name:st.name,lines:[]}); const ln=d.lineLabel||d.rosenName, L=map.get(st.name).lines; if(!L.includes(ln)) L.push(ln); } });
   return ALL_STATIONS=[...map.values()];
 }
 // 入力との一致度: 完全一致 > 前方一致 > 部分一致 > 文字の重なり
@@ -1858,10 +1868,10 @@ function buildConnections(){
   const conns=[], nodes={}, byName={};
   const node=(ri,idx)=>{ const k=ri+':'+idx; if(!(k in nodes)){ nodes[k]={ri,idx,name:routeData(ri).stations[idx].name}; (byName[nodes[k].name]=byName[nodes[k].name]||[]).push(k);} return k; };
   const date=rtDateObj(), hol=isHolidayDia(date);
-  ROUTES.forEach((r,ri)=>{ const d=routeData(ri); let di=d.dias.findIndex(x=>hol?x.holiday:!x.holiday); if(di<0) di=0; const dia=d.dias[di];
+  ROUTES.forEach((r,ri)=>{ const d=routeData(ri); const di=diaIndexFor(d.dias,date); const dia=d.dias[di];
     for(const tr of dia.trains){
       const st=tr.stops.filter(z=>z.kind===1&&z.arr!=null), dl=0;   // 乗換案内はダイヤどおりの時刻で探す（遅れは「遅延あり」の表示だけ）
-      for(let i=0;i<st.length-1;i++) conns.push({dep:st[i].dep+dl, arr:st[i+1].arr+dl, from:node(ri,st[i].idx), to:node(ri,st[i+1].idx), trip:tr, ri, fs:st[i], ts:st[i+1]});
+      for(let i=0;i<st.length-1;i++) if(!st[i].nb) conns.push({dep:st[i].dep+dl, arr:st[i+1].arr+dl, from:node(ri,st[i].idx), to:node(ri,st[i+1].idx), trip:tr, ri, fs:st[i], ts:st[i+1]});
     } });
   conns.sort((a,b)=>a.dep-b.dep||a.arr-b.arr);
   return {conns,nodes,byName};
@@ -1958,16 +1968,16 @@ function renderJourneys(list, fromName, toName){
       <div class="meta">所要 ${dur(j.dep,j.arr)}<br>乗換 ${xf}回　運賃 N/A円</div></div><div class="jbody">`;
     j.legs.forEach((lg,li)=>{
       const d=routeData(lg.ri), fromSt=CONN.nodes[lg.from], toSt=CONN.nodes[lg.to];
-      const mark=MARKS[lg.trip.type.name]??lg.trip.type.name.slice(0,1), c=chevColor(lg.trip);
+      const mark=lg.trip.bus? null : (MARKS[lg.trip.type.name]??lg.trip.type.name.slice(0,1)), c=chevColor(lg.trip);
       const dest=lg.trip.destIdx!=null? d.stations[lg.trip.destIdx].name:'';
       const trkF=(lg.fs.track!=null&&d.stations[fromSt.idx].tracks[lg.fs.track])||'';
       const trkT=(lg.ts.track!=null&&d.stations[toSt.idx].tracks[lg.ts.track])||'';
       h+=`<div class="jst"><span>${fmtM(lg.dep)}</span><span class="dot"></span><span>${esc(fromSt.name)}${trkF?`<span class="trk">${esc(trkF)}番線</span>`:''}</span></div>`;
       h+=`<div class="jleg"><span></span><span class="bar" style="background:${c}"></span>
-        <div class="info" data-j="${ji}" data-l="${li}">${mark?`<span class="mk" style="background:${c}">${esc(mark)}</span>`:''}<b>${esc(d.rosenName)} ${esc(lg.trip.type.name)} ${esc(dest)}行</b>${rtIsToday()?delayFlag(d.rosenName,lg.trip):''}<br>${esc(lg.trip.trainNo)}　${carsAt(lg.trip,fromSt.idx)}両${segAt(lg.trip,fromSt.idx)&&segAt(lg.trip,fromSt.idx).units.length>1?'（併結）':''}　${dur(lg.dep,lg.arr)}</div></div>`;
+        <div class="info" data-j="${ji}" data-l="${li}">${lg.trip.bus? busMark(lg.trip)+' ' : mark?`<span class="mk" style="background:${c}">${esc(mark)}</span>`:''}<b>${lg.trip.bus? `${esc(d.rosenName)} ${esc(dest)}行` : `${esc(d.rosenName)} ${esc(lg.trip.type.name)} ${esc(dest)}行`}</b>${rtIsToday()?delayFlag(d.rosenName,lg.trip):''}<br>${lg.trip.bus? `${esc(lg.trip.type.name)}　${dur(lg.dep,lg.arr)}` : `${esc(lg.trip.trainNo)}　${carsAt(lg.trip,fromSt.idx)}両${segAt(lg.trip,fromSt.idx)&&segAt(lg.trip,fromSt.idx).units.length>1?'（併結）':''}　${dur(lg.dep,lg.arr)}`}</div></div>`;
       if(li<j.legs.length-1){ const nx=j.legs[li+1]; const same=nx.ri===lg.ri; const nxFrom=CONN.nodes[nx.from]; const walk=walkTargets(toSt.name).find(w=>w.name===nxFrom.name);
         h+=`<div class="jst"><span>${fmtM(lg.arr)}</span><span class="dot"></span><span>${esc(toSt.name)}${trkT?`<span class="trk">${esc(trkT)}番線</span>`:''}</span></div>
-            <div class="jleg"><span></span><span></span><div class="jxfer" style="padding-left:0">${walk?`徒歩 ${Math.round(walk.sec/60)}分で ${esc(nxFrom.name)} へ`: same?'同じ駅で乗り継ぎ':'乗換'}（待ち ${dur(lg.arr,nx.dep)}）</div></div>`;
+            <div class="jleg"><span></span><span></span><div class="jxfer" style="padding-left:0">${walk?`徒歩 ${Math.max(1,Math.round(walk.sec/60))}分で ${esc(nxFrom.name)} へ`: same?'同じ駅で乗り継ぎ':'乗換'}（待ち ${dur(lg.arr,nx.dep)}）</div></div>`;
       }else{
         h+=`<div class="jst"><span>${fmtM(lg.arr)}</span><span class="dot"></span><span>${esc(toSt.name)}${trkT?`<span class="trk">${esc(trkT)}番線</span>`:''}</span></div>`;
       }
@@ -1991,7 +2001,7 @@ function openTrainInfoR(ri, tr, stIdx){
   }).join('');
   $('modal').innerHTML=`<div class="mh"><span>${esc(d.rosenName)} ${esc(tr.type.name)} ${esc(dest)}行</span><button id="mclose" aria-label="閉じる">×</button></div>
     <div class="mb"><div class="l1"><span class="num">${esc(tr.trainNo)}</span> <span class="typ">[${esc(tr.type.name)}]</span> ${esc(dest)}</div>
-      <div class="l2">${carsLabel(tr)}両編成　<span style="color:#666;font-size:14px">運用 ${esc(tr.opNo)}</span>${rtIsToday()?delayFlag(d.rosenName,tr):''}</div>
+      <div class="l2">${tr.bus? `系統 ${busMark(tr)}${tr.opNo?`　<span style="color:#666;font-size:14px">運用 ${esc(tr.opNo)}</span>`:''}` : `${carsLabel(tr)}両編成　<span style="color:#666;font-size:14px">運用 ${esc(tr.opNo)}</span>${rtIsToday()?delayFlag(d.rosenName,tr):''}`}</div>
       ${consistHtml(tr, d.stations)}
       <table><thead><tr><th>駅</th><th style="text-align:right">着</th><th style="text-align:right">発</th><th>番線</th><th style="text-align:right">運賃</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="bikou">運賃は ${esc(d.stations[stIdx].name)} からの金額</p></div>`;
@@ -2007,6 +2017,88 @@ function setRoute(i){
   posDia=pickDia(data.dias);
   updateHourOptions();
 }
+
+/* ========== 青波シティバス（timetable/tt.json を鉄道と同じ形にして 時刻表・乗換案内 に入れる） ========== */
+const BUS_TT_URL = 'timetable/tt.json';
+const BUS_AREA = {chashinai:'茶志内地区', takanawa:'高輪地区', asahigaoka:'朝日ヶ丘地区', aonami:'青波地区'};
+const BUS_AREA_ORDER = ['chashinai','takanawa','asahigaoka','aonami'];
+const BUS_RAIL = {'柴久駅':'芝久', '梶ヶ森駅':'梶が森'};      // 駅名の表記が違う停留所
+function lightColor(hex){ const h=String(hex||'').replace('#',''); if(h.length<6) return false; const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16); return (r*299+g*587+b*114)/1000>170; }
+function busMark(tr){ return `<span class="bmk" style="background:${tr.color};color:${lightColor(tr.color)?'#111':'#fff'}">${esc(tr.mark)}</span>`; }
+function routeOptions(){
+  const opt=i=>`<option value="${i}">${esc(routeName(i))}</option>`;
+  let h=`<optgroup label="鉄道">${ROUTES.map((r,i)=>r.bus?'':opt(i)).join('')}</optgroup>`;
+  const grp={}; ROUTES.forEach((r,i)=>{ if(r.bus) (grp[r.group]=grp[r.group]||[]).push(i); });
+  for(const g of Object.keys(grp)) h+=`<optgroup label="${esc(g)}">${grp[g].map(opt).join('')}</optgroup>`;
+  return h;
+}
+function busRailLinks(names){
+  const rail=new Set(); ROUTES.forEach((r,i)=>{ if(!r.bus) for(const st of routeData(i).stations) rail.add(st.name); });
+  for(const n of names){
+    if(rail.has(n)) continue;                                   // 同じ名前なら同じ乗換駅として扱う
+    let R=BUS_RAIL[n], sec=120;
+    if(!R){ const m=n.match(/^(.+?)駅(前|東口|西口|北口|南口)?$/); if(m&&rail.has(m[1])){ R=m[1]; sec=m[2]?240:120; } }
+    if(R&&rail.has(R)&&!WALK_LINKS.some(w=>w.a===n&&w.b===R)) WALK_LINKS.push({a:n, b:R, sec});
+  }
+}
+function busBuild(D){
+  const NM=i=>D.names[i];
+  const groups=new Map();
+  for(const d of D.dirs){ if(d.hw) continue; const k=d.a+'|'+d.n; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(d); }
+  const keys=[...groups.keys()].sort((x,y)=>{ const [a1,n1]=x.split('|'), [a2,n2]=y.split('|');
+    const c1=groups.get(x)[0].comm?1:0, c2=groups.get(y)[0].comm?1:0;
+    return c1-c2 || BUS_AREA_ORDER.indexOf(a1)-BUS_AREA_ORDER.indexOf(a2) || n1.localeCompare(n2,'ja',{numeric:true}); });
+  const DAYS=[['wd','平日',false,false],['sa','土曜',true,true],['ho','日曜・祝日',true,false]];
+  const allNames=new Set();
+  for(const k of keys){
+    const dirs=groups.get(k), d0=dirs[0];
+    const comm=!!d0.comm, air=!!d0.air;
+    const group= comm? '茶志内緑ヶ丘市コミュニティバス' : `青波シティバス（${BUS_AREA[d0.a]||d0.a}）`;
+    const title= comm? `コミュニティバス ${d0.n.replace(/^コ/,'')}` : air? `青波シティバス ${BUS_AREA[d0.a].replace('地区','')} 空港連絡バス` : `青波シティバス ${d0.n}系統`;
+    const dup=dirs.some(d=>new Set(d.s).size!==d.s.length);
+    const parts= dup? dirs.map(d=>[d]) : [dirs];               // 循環（同じ停留所を2度通る）は向きごとに分ける
+    parts.forEach(ds=>{
+      const base=ds.reduce((a,b)=>b.s.length>a.s.length?b:a);
+      const st=base.s.map(NM), orient=new Map(); orient.set(base,true);
+      if(!dup) for(const d of ds){ if(d===base) continue;
+        let names=d.s.map(NM); const pos=names.map(n=>st.indexOf(n)).filter(p=>p>=0); let inc=0,dec=0;
+        for(let i=1;i<pos.length;i++){ if(pos[i]>pos[i-1]) inc++; else if(pos[i]<pos[i-1]) dec++; }
+        const down=!(dec>inc); orient.set(d,down); if(!down) names=names.slice().reverse();
+        let prev=-1; for(const n of names){ const p=st.indexOf(n); if(p>=0){ prev=p; continue; } st.splice(prev+1,0,n); prev++; }
+      }
+      const ends=new Set(); for(const d of ds){ ends.add(NM(d.s[0])); ends.add(NM(d.s[d.s.length-1])); }
+      const stations=st.map(n=>({name:n, short:n, major:ends.has(n), tracks:[]}));
+      st.forEach(n=>allNames.add(n));
+      const name= dup&&parts.length>1? `${title}（${NM(ds[0].s[0])}発）` : dup&&d0.loop? `${title}（循環）` : title;
+      const type={name: comm?'コミュニティバス': air?'空港連絡バス':'路線バス', color:d0.c};
+      const dias=DAYS.map(([key,label,hol,sat])=>{
+        const trains=[];
+        for(const d of ds){
+          const down=orient.get(d); const map= dup? d.s.map((_,q)=>q) : d.s.map(i=>st.indexOf(NM(i)));
+          for(const tr of (d.t[key]||[])){
+            const [t,f,l,,tl]=tr; const stops=[];
+            for(let q=f;q<=l;q++){ const m= tl? tl[q] : t+d.o[q]-d.o[f]; if(m==null) continue; let sec=m*60; if(sec<DAY_START) sec+=86400;
+              stops.push({idx:map[q], kind:1, arr:sec, dep:sec, track:null, nb: !!(d.nb&&d.nb.includes(q))}); }
+            if(stops.length<2) continue;
+            const last=stops[stops.length-1];
+            trains.push({bus:true, down, type, color:d.c, mark:d.n, trainNo:`${d.n} ${NM(d.s[l])}行`, opNo:(d.op&&d.op[String(t)])||'', trainNoRaw:'', opNoRaw:'',
+              opB:null, opA:null, endOps:null, events:[], next:null, prev:null, bikou:'', cars:1, stops, first:stops[0], lastStop:last, destIdx:last.idx, hidden:false});
+          }
+        }
+        trains.sort((a,b)=>a.first.dep-b.first.dep);
+        return {name:label, holiday:hol, sat, trains, opsTrains:trains, runRef:trains};
+      });
+      ROUTES.push({name, bus:true, group, data:{rosenName:name, lineLabel: comm?'コミュニティバス':'青波シティバス', bus:true, stations, types:[type], dias, segRun:stations.map(()=>60)}});
+    });
+  }
+  busRailLinks(allNames);
+  ALL_STATIONS=null;
+}
+fetch(BUS_TT_URL).then(r=>r.ok?r.json():Promise.reject(r.status)).then(D=>{
+  busBuild(D);
+  const pg=id=>document.getElementById(id)&&document.getElementById(id).classList.contains('show');
+  if(pg('pg-tt')) refreshTTRoute(); if(pg('pg-stt')) renderSTT();
+}).catch(e=>console.warn('青波シティバスの時刻表を読み込めませんでした', e));
 setRoute(0); go('home');
 loadDelays().then(()=>{ if(document.getElementById('pg-pos').classList.contains('show')) refresh(); });
 setInterval(()=>loadDelays().then(()=>{ if(document.getElementById('pg-pos').classList.contains('show')) refresh(); }), 15000);   // 抑止などをすぐ反映するため15秒ごとに読み直す
