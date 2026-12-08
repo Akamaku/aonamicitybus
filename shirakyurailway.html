@@ -1965,7 +1965,7 @@ function renderJourneys(list, fromName, toName){
   list.forEach((j,ji)=>{
     const xf=j.legs.length-1;
     h+=`<div class="jcard"><div class="jhead"><span class="tm">${fmtM(j.dep)}</span><span class="arrow">→</span><span class="tm">${fmtM(j.arr)}</span>
-      <div class="meta">所要 ${dur(j.dep,j.arr)}<br>乗換 ${xf}回　運賃 N/A円</div></div><div class="jbody">`;
+      <div class="meta">所要 ${dur(j.dep,j.arr)}<br>乗換 ${xf}回　運賃 ${(()=>{ const bf=j.legs.map(legFare).filter(v=>v!=null), bus=bf.reduce((a,b)=>a+b,0), rail=j.legs.some(l=>!l.trip.bus); return !bf.length? 'N/A円' : rail? `N/A円（うちバス ${bus}円）` : `${bus}円`; })()}</div></div><div class="jbody">`;
     j.legs.forEach((lg,li)=>{
       const d=routeData(lg.ri), fromSt=CONN.nodes[lg.from], toSt=CONN.nodes[lg.to];
       const mark=lg.trip.bus? null : (MARKS[lg.trip.type.name]??lg.trip.type.name.slice(0,1)), c=chevColor(lg.trip);
@@ -1974,7 +1974,7 @@ function renderJourneys(list, fromName, toName){
       const trkT=(lg.ts.track!=null&&d.stations[toSt.idx].tracks[lg.ts.track])||'';
       h+=`<div class="jst"><span>${fmtM(lg.dep)}</span><span class="dot"></span><span>${esc(fromSt.name)}${trkF?`<span class="trk">${esc(trkF)}番線</span>`:''}</span></div>`;
       h+=`<div class="jleg"><span></span><span class="bar" style="background:${c}"></span>
-        <div class="info" data-j="${ji}" data-l="${li}">${lg.trip.bus? busMark(lg.trip)+' ' : mark?`<span class="mk" style="background:${c}">${esc(mark)}</span>`:''}<b>${lg.trip.bus? `${esc(d.rosenName)} ${esc(dest)}行` : `${esc(d.rosenName)} ${esc(lg.trip.type.name)} ${esc(dest)}行`}</b>${rtIsToday()?delayFlag(d.rosenName,lg.trip):''}<br>${lg.trip.bus? `${esc(lg.trip.type.name)}　${dur(lg.dep,lg.arr)}` : `${esc(lg.trip.trainNo)}　${carsAt(lg.trip,fromSt.idx)}両${segAt(lg.trip,fromSt.idx)&&segAt(lg.trip,fromSt.idx).units.length>1?'（併結）':''}　${dur(lg.dep,lg.arr)}`}</div></div>`;
+        <div class="info" data-j="${ji}" data-l="${li}">${lg.trip.bus? busMark(lg.trip)+' ' : mark?`<span class="mk" style="background:${c}">${esc(mark)}</span>`:''}<b>${lg.trip.bus? `${esc(d.rosenName)} ${esc(dest)}行` : `${esc(d.rosenName)} ${esc(lg.trip.type.name)} ${esc(dest)}行`}</b>${rtIsToday()?delayFlag(d.rosenName,lg.trip):''}<br>${lg.trip.bus? `${esc(lg.trip.type.name)}　${dur(lg.dep,lg.arr)}　${legFare(lg)}円` : `${esc(lg.trip.trainNo)}　${carsAt(lg.trip,fromSt.idx)}両${segAt(lg.trip,fromSt.idx)&&segAt(lg.trip,fromSt.idx).units.length>1?'（併結）':''}　${dur(lg.dep,lg.arr)}`}</div></div>`;
       if(li<j.legs.length-1){ const nx=j.legs[li+1]; const same=nx.ri===lg.ri; const nxFrom=CONN.nodes[nx.from]; const walk=walkTargets(toSt.name).find(w=>w.name===nxFrom.name);
         h+=`<div class="jst"><span>${fmtM(lg.arr)}</span><span class="dot"></span><span>${esc(toSt.name)}${trkT?`<span class="trk">${esc(trkT)}番線</span>`:''}</span></div>
             <div class="jleg"><span></span><span></span><div class="jxfer" style="padding-left:0">${walk?`徒歩 ${Math.max(1,Math.round(walk.sec/60))}分で ${esc(nxFrom.name)} へ`: same?'同じ駅で乗り継ぎ':'乗換'}（待ち ${dur(lg.arr,nx.dep)}）</div></div>`;
@@ -1997,7 +1997,7 @@ function openTrainInfoR(ri, tr, stIdx){
     const st=d.stations[s.idx];
     if(s.kind===2) return `<tr><td class="pass">${esc(st.name)}</td><td class="t pass">${s.arr!=null?fmtHM(s.arr):''}</td><td class="t pass">レ</td><td class="pass">${esc(tn(s))}</td><td></td></tr>`;
     const after=tr.stops.indexOf(s)>tr.stops.findIndex(z=>z.idx===stIdx);
-    return `<tr class="${s.idx===stIdx?'now':''}"><td>${esc(st.name)}</td><td class="t">${(s.arr!==s.dep||s===last)?fmtHM(s.arr):''}</td><td class="t">${s!==last?fmtHM(s.dep):''}</td><td>${esc(tn(s))}</td><td class="t">${after?fareYen(d.rosenName,stIdx,s.idx):''}</td></tr>`;
+    return `<tr class="${s.idx===stIdx?'now':''}"><td>${esc(st.name)}</td><td class="t">${(s.arr!==s.dep||s===last)?fmtHM(s.arr):''}</td><td class="t">${s!==last?fmtHM(s.dep):''}</td><td>${esc(tn(s))}</td><td class="t">${after?(tr.bus? busFare(d.stations[stIdx].name,st.name)+'円' : fareYen(d.rosenName,stIdx,s.idx)):''}</td></tr>`;
   }).join('');
   $('modal').innerHTML=`<div class="mh"><span>${esc(d.rosenName)} ${esc(tr.type.name)} ${esc(dest)}行</span><button id="mclose" aria-label="閉じる">×</button></div>
     <div class="mb"><div class="l1"><span class="num">${esc(tr.trainNo)}</span> <span class="typ">[${esc(tr.type.name)}]</span> ${esc(dest)}</div>
@@ -2022,15 +2022,16 @@ function setRoute(i){
 const BUS_TT_URL = 'timetable/tt.json';
 const BUS_AREA = {chashinai:'茶志内地区', takanawa:'高輪地区', asahigaoka:'朝日ヶ丘地区', aonami:'青波地区'};
 const BUS_AREA_ORDER = ['chashinai','takanawa','asahigaoka','aonami'];
+const BUS_FARE_IN = 250, BUS_FARE_CROSS = 280;   // 1地区内 250円、地区を跨ぐと 280円
+const BUS_STOP_AREA = {};                          // 停留所名 -> Set(地区)
+function busFare(fromName, toName){ const a=BUS_STOP_AREA[fromName], b=BUS_STOP_AREA[toName]; if(!a||!b) return BUS_FARE_CROSS; for(const x of a) if(b.has(x)) return BUS_FARE_IN; return BUS_FARE_CROSS; }
+function legFare(lg){ if(!lg.trip.bus) return null; return busFare(CONN.nodes[lg.from].name, CONN.nodes[lg.to].name); }
 const BUS_RAIL = {'柴久駅':'芝久', '梶ヶ森駅':'梶が森'};      // 駅名の表記が違う停留所
 function lightColor(hex){ const h=String(hex||'').replace('#',''); if(h.length<6) return false; const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16); return (r*299+g*587+b*114)/1000>170; }
 function busMark(tr){ return `<span class="bmk" style="background:${tr.color};color:${lightColor(tr.color)?'#111':'#fff'}">${esc(tr.mark)}</span>`; }
 function routeOptions(){
   const opt=i=>`<option value="${i}">${esc(routeName(i))}</option>`;
-  let h=`<optgroup label="鉄道">${ROUTES.map((r,i)=>r.bus?'':opt(i)).join('')}</optgroup>`;
-  const grp={}; ROUTES.forEach((r,i)=>{ if(r.bus) (grp[r.group]=grp[r.group]||[]).push(i); });
-  for(const g of Object.keys(grp)) h+=`<optgroup label="${esc(g)}">${grp[g].map(opt).join('')}</optgroup>`;
-  return h;
+  return ROUTES.map((r,i)=>r.bus?'':opt(i)).join('');   // バスは乗換案内だけ（時刻表には出さない）
 }
 function busRailLinks(names){
   const rail=new Set(); ROUTES.forEach((r,i)=>{ if(!r.bus) for(const st of routeData(i).stations) rail.add(st.name); });
@@ -2044,7 +2045,7 @@ function busRailLinks(names){
 function busBuild(D){
   const NM=i=>D.names[i];
   const groups=new Map();
-  for(const d of D.dirs){ if(d.hw) continue; const k=d.a+'|'+d.n; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(d); }
+  for(const d of D.dirs){ if(d.hw) continue; for(const i of d.s) (BUS_STOP_AREA[NM(i)]=BUS_STOP_AREA[NM(i)]||new Set()).add(d.a); const k=d.a+'|'+d.n; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(d); }
   const keys=[...groups.keys()].sort((x,y)=>{ const [a1,n1]=x.split('|'), [a2,n2]=y.split('|');
     const c1=groups.get(x)[0].comm?1:0, c2=groups.get(y)[0].comm?1:0;
     return c1-c2 || BUS_AREA_ORDER.indexOf(a1)-BUS_AREA_ORDER.indexOf(a2) || n1.localeCompare(n2,'ja',{numeric:true}); });
