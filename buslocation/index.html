@@ -459,12 +459,14 @@ function drawBoard(){
   $('bChips').innerHTML=nums.length>1?`<button class="chip" data-r="" aria-pressed="${!A.route}">すべての系統</button>`+nums.map(n=>`<button class="chip" data-r="${esc(n)}" aria-pressed="${A.route===n}">[${esc(n)}]</button>`).join(''):'';
   $('bChips').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{A.route=b.dataset.r;drawBoard()});
   let L=list.filter(x=>!A.route||label(x.d,x.tr)===A.route);
-  // 到着順：受信中（走行中）のバスを先に。定刻順：時刻表の時刻だけで並べる
-  L.sort(A.order==='arr'?(a,b)=>a.t-b.t||(b.st.run?1:0)-(a.st.run?1:0):(a,b)=>a.t-b.t||a.d.i-b.d.i);L=L.slice(0,10);
-  $('bList').innerHTML=L.length?L.map((x,i)=>{const {d,tr,k,t,st}=x,lb=label(d,tr),c=car(d,tr,day),mins=Math.max(0,Math.round(t-now)),run=!!st.run,n=run?Math.ceil(k-st.pos-1e-6):null;
+  // 受信中＝その便の車両が出庫している（出庫〜入庫のあいだ）。運用の分からない便は走行中かどうかで判断
+  const recvOf=x=>{const c=car(x.d,x.tr,day);return c&&c[2]?c[2].some(([a,b])=>now>=a&&now<=b):!!x.st.run};
+  // 到着順：受信中のバスを先に。定刻順：時刻表の時刻だけで並べる
+  L.sort(A.order==='arr'?(a,b)=>a.t-b.t||(recvOf(b)?1:0)-(recvOf(a)?1:0):(a,b)=>a.t-b.t||a.d.i-b.d.i);L=L.slice(0,10);
+  $('bList').innerHTML=L.length?L.map((x,i)=>{const {d,tr,k,t,st}=x,lb=label(d,tr),c=car(d,tr,day),mins=Math.max(0,Math.round(t-now)),run=!!st.run,recv=recvOf(x),n=run?Math.ceil(k-st.pos-1e-6):null;
     const bar=run&&n<=0?`<div class="bar now">まもなく到着します</div>`:`<div class="bar ${run?'on':'off'}">約${dur(mins)}後に到着</div>`;
     const pos=run?(n<=0?'この停留所に近づいています':`${n}つ前の停留所（${esc(N[d.s[Math.floor(st.pos)]])}付近）を走っています`):`${esc(N[d.s[tr[1]]])}を ${hm(st.a[0])} に発車予定です`;
-    return `<article class="ap"><div class="h"><span class="n">${i+1}</span>定刻：<b>${hm(t)}</b>${run?'（定時運行中）':''}<span class="tag ${run?'on':'off'}">${run?'受信中':'未受信'}</span></div>
+    return `<article class="ap"><div class="h"><span class="n">${i+1}</span>定刻：<b>${hm(t)}</b>${run?'（定時運行中）':''}<span class="tag ${recv?'on':'off'}">${recv?'受信中':'未受信'}</span></div>
       ${bar}<div class="ex">${run?hm(t)+' 到着予定':'定刻 '+hm(t)}</div>
       <dl><dt>系統：</dt><dd>${badge(d,lb)}</dd><dt>行先：</dt><dd>${esc(dest(d,tr))}行${tr[3]===2?'（深夜バス）':''}</dd>${c?`<dt>車両：</dt><dd>${esc(c[0])}号車（${esc(c[1])}）</dd>`:''}</dl>
       <div class="pos">${pos}</div><button class="lk" data-i="${i}">このバスの位置を見る</button>　<button class="lk ml" data-i="${i}">この便の接近メールを登録</button></article>`}).join(''):'<p class="empty">2時間半以内に来るバスはありません。</p>';
