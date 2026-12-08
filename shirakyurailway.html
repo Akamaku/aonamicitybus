@@ -1997,7 +1997,7 @@ function openTrainInfoR(ri, tr, stIdx){
     const st=d.stations[s.idx];
     if(s.kind===2) return `<tr><td class="pass">${esc(st.name)}</td><td class="t pass">${s.arr!=null?fmtHM(s.arr):''}</td><td class="t pass">レ</td><td class="pass">${esc(tn(s))}</td><td></td></tr>`;
     const after=tr.stops.indexOf(s)>tr.stops.findIndex(z=>z.idx===stIdx);
-    return `<tr class="${s.idx===stIdx?'now':''}"><td>${esc(st.name)}</td><td class="t">${(s.arr!==s.dep||s===last)?fmtHM(s.arr):''}</td><td class="t">${s!==last?fmtHM(s.dep):''}</td><td>${esc(tn(s))}</td><td class="t">${after?(tr.bus? busFare(d.stations[stIdx].name,st.name)+'円' : fareYen(d.rosenName,stIdx,s.idx)):''}</td></tr>`;
+    return `<tr class="${s.idx===stIdx?'now':''}"><td>${esc(st.name)}</td><td class="t">${(s.arr!==s.dep||s===last)?fmtHM(s.arr):''}</td><td class="t">${s!==last?fmtHM(s.dep):''}</td><td>${esc(tn(s))}</td><td class="t">${after?(tr.bus? tripFare(tr,d.stations[stIdx].name,st.name)+'円' : fareYen(d.rosenName,stIdx,s.idx)):''}</td></tr>`;
   }).join('');
   $('modal').innerHTML=`<div class="mh"><span>${esc(d.rosenName)} ${esc(tr.type.name)} ${esc(dest)}行</span><button id="mclose" aria-label="閉じる">×</button></div>
     <div class="mb"><div class="l1"><span class="num">${esc(tr.trainNo)}</span> <span class="typ">[${esc(tr.type.name)}]</span> ${esc(dest)}</div>
@@ -2025,7 +2025,9 @@ const BUS_AREA_ORDER = ['chashinai','takanawa','asahigaoka','aonami'];
 const BUS_FARE_IN = 250, BUS_FARE_CROSS = 280;   // 1地区内 250円、地区を跨ぐと 280円
 const BUS_STOP_AREA = {};                          // 停留所名 -> Set(地区)
 function busFare(fromName, toName){ const a=BUS_STOP_AREA[fromName], b=BUS_STOP_AREA[toName]; if(!a||!b) return BUS_FARE_CROSS; for(const x of a) if(b.has(x)) return BUS_FARE_IN; return BUS_FARE_CROSS; }
-function legFare(lg){ if(!lg.trip.bus) return null; return busFare(CONN.nodes[lg.from].name, CONN.nodes[lg.to].name); }
+const BUS_FARE_COMM = 220, BUS_FARE_AIR = 730;   // コミュニティバスは全区間220円、空港連絡バスは730円
+function tripFare(tr, fromName, toName){ if(tr.type.name==='コミュニティバス') return BUS_FARE_COMM; if(tr.type.name==='空港連絡バス') return BUS_FARE_AIR; return busFare(fromName, toName); }
+function legFare(lg){ if(!lg.trip.bus) return null; return tripFare(lg.trip, CONN.nodes[lg.from].name, CONN.nodes[lg.to].name); }
 const BUS_RAIL = {'柴久駅':'芝久', '梶ヶ森駅':'梶が森'};      // 駅名の表記が違う停留所
 function lightColor(hex){ const h=String(hex||'').replace('#',''); if(h.length<6) return false; const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16); return (r*299+g*587+b*114)/1000>170; }
 function busMark(tr){ return `<span class="bmk" style="background:${tr.color};color:${lightColor(tr.color)?'#111':'#fff'}">${esc(tr.mark)}</span>`; }
