@@ -8,7 +8,7 @@
  *    → 登録データ用のスプレッドシートを作り、1分ごとの配信トリガーを設定します
  * 3. 「デプロイ」→「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」
  *    （新しく作る場合は、種類「ウェブアプリ」、実行ユーザー「自分」、アクセス「全員」）
- * 4. URL が変わった場合は buslocation/mail-config.js の MAIL_API を書き換える
+ * 4. URL が変わった場合は buslocation/index.html の MAIL_API（https://script.google.com/macros/s/…/exec）を書き換える
  *
  * 時刻表・号車は公開中のサイトの JSON を読みます（下の SITE）。
  */
