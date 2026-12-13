@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /dev.html
+Disallow: /gas/
+
+Sitemap: https://aonamicitybus.jp/sitemap.xml
