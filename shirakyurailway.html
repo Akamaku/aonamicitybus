@@ -548,7 +548,8 @@ function parseOud2(text, fallbackName){
     }
     if(ALLNIGHT_RE.test(diaObj.name)){
       // 終夜ダイヤ: 4:00 以降に出る終夜運転の列車（ふだんのダイヤに無い 4〜6時発）は、翌朝（元日）のダイヤ側で表示する
-      diaObj.allNight=true; diaObj.special=dt=>dt.getMonth()===11&&dt.getDate()===31;
+      diaObj.allNight=true; { const ym=diaObj.name.match(/(\d{4})\s*[-〜~]\s*(\d{4})/); diaObj.years=ym?[+ym[1],+ym[2]]:null; }   // ダイヤ名に「2026-2027」のように年があれば、その年の 12/31〜1/1 だけに使う
+      diaObj.special=dt=>dt.getMonth()===11&&dt.getDate()===31&&(!diaObj.years||dt.getFullYear()===diaObj.years[0]);
       const ovf=x=>!baseSig.has(x._sig)&&x.first&&x.first.dep>=DAY_START&&x.first.dep<6*3600;
       const shift=x=>{ const y={...x, stops:x.stops.map(s=>({...s, arr:s.arr!=null?s.arr-86400:s.arr, dep:s.dep!=null?s.dep-86400:s.dep}))}; y.first=y.stops[x.stops.indexOf(x.first)]; y.lastStop=y.stops[x.stops.indexOf(x.lastStop)]; return y; };
       const cross=x=>x.first&&x.lastStop&&x.first.dep<DAY_START+86400&&x.lastStop.arr>DAY_START+86400;   // 4:00 をまたいで走る列車は翌朝側にも写す
@@ -564,7 +565,7 @@ function parseOud2(text, fallbackName){
     { const bef=x=>x.first&&x.first.dep<ALLNIGHT_FROM, aft=x=>x.first&&x.first.dep>=ALLNIGHT_FROM, dn=(l,d)=>l.filter(x=>x.down===d);
       const mix=(H,A)=>[true,false].flatMap(d=>[...dn(H.filter(bef),d), ...dn(A.filter(aft),d)]);
       a.trains=mix(h.trains,a.trains); a.opsTrains=mix(h.opsTrains,a.opsTrains); a.name+='（12/31・18時から終夜運転）'; }
-    dias.push({...h, name:'元日ダイヤ（終夜運転明け）', trains:[...a.nextTrains,...h.trains], opsTrains:[...a.nextOps,...h.opsTrains], special:dt=>dt.getMonth()===0&&dt.getDate()===1}); }
+    dias.push({...h, name:'元日ダイヤ（終夜運転明け）', trains:[...a.nextTrains,...h.trains], opsTrains:[...a.nextOps,...h.opsTrains], special:dt=>dt.getMonth()===0&&dt.getDate()===1&&(!a.years||dt.getFullYear()===a.years[1])}); }
   // 駅間ごとの標準所要時間: 隣接駅どちらにも時刻がある列車の中央値（通過列車の位置推定に使う）
   const segRun=[];
   for(let i=0;i<stations.length-1;i++){
